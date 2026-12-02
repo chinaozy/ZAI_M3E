@@ -4,27 +4,31 @@ import 'dart:io';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:easy_refresh/easy_refresh.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:remixicon/remixicon.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/app/app_error.dart';
 import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/app/utils.dart';
-import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/app/log.dart';
+import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/models/comic/chapter_info.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
 import 'package:zai_x/models/comic/view_point_model.dart';
 import 'package:zai_x/requests/comic_request.dart';
+import 'package:zai_x/services/app_settings_service.dart';
+import 'package:zai_x/widgets/predictive_back_widgets.dart';
 import 'package:zai_x/services/db_service.dart';
+import 'package:zai_x/services/reader_system_ui_service.dart';
 import 'package:zai_x/services/reader_volume_key_service.dart';
 import 'package:zai_x/services/user_service.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:preload_page_view/preload_page_view.dart';
-import 'package:remixicon/remixicon.dart';
-import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import 'package:zai_x/widgets/custom_header.dart';
+import 'package:zai_x/widgets/status/app_empty_widget.dart';
 
 class ComicReaderController extends BaseController {
   /// 是否为条漫
@@ -51,7 +55,7 @@ class ComicReaderController extends BaseController {
   final settings = AppSettingsService.instance;
 
   /// 预加载控制器
-  final PreloadPageController preloadPageController = PreloadPageController();
+  final PageController preloadPageController = PageController();
 
   /// 上下模式控制器
   final ItemScrollController itemScrollController = ItemScrollController();
@@ -69,6 +73,9 @@ class ComicReaderController extends BaseController {
 
   /// 电量信息监听
   StreamSubscription<BatteryState>? batterySubscription;
+
+  /// 时钟定时器
+  Timer? _clockTimer;
 
   /// 当处于放大图片时，锁定滑动手势
   var lockSwipe = false.obs;
@@ -107,10 +114,14 @@ class ComicReaderController extends BaseController {
   /// 显示电量
   RxBool showBattery = true.obs;
 
+  /// 当前时间（HH:mm）
+  RxString currentTime = "".obs;
+
   @override
   void onInit() {
     initConnectivity();
     initBattery();
+    initClock();
     if (isLongComic) {
       direction.value = ReaderDirection.kUpToDown;
     } else {
@@ -119,12 +130,14 @@ class ComicReaderController extends BaseController {
 
     if (settings.comicReaderFullScreen.value) {
       setFull();
+    } else {
+      exitFull();
     }
 
     ReaderVolumeKeyService.instance.start(
-      enabled: settings.readerVolumeKeyTurnPage.value,
-      onVolumeUp: forwardPageByInput,
-      onVolumeDown: nextPageByInput,
+      enabled: settings.comicReaderVolumeKeyTurnPage.value,
+      onVolumeUp: forwardPage,
+      onVolumeDown: nextPage,
     );
 
     itemPositionsListener.itemPositions.addListener(updateItemPosition);
@@ -159,6 +172,22 @@ class ComicReaderController extends BaseController {
     }
   }
 
+  /// 初始化时钟
+  void initClock() {
+    _updateClock();
+    _clockTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _updateClock(),
+    );
+  }
+
+  void _updateClock() {
+    final now = DateTime.now();
+    final hh = now.hour.toString().padLeft(2, '0');
+    final mm = now.minute.toString().padLeft(2, '0');
+    currentTime.value = '$hh:$mm';
+  }
+
   /// 初始化连接状态
   void initConnectivity() async {
     var connectivity = Connectivity();
@@ -188,6 +217,7 @@ class ComicReaderController extends BaseController {
   @override
   void onClose() {
     focusNode.dispose();
+    _clockTimer?.cancel();
     connectivitySubscription?.cancel();
     batterySubscription?.cancel();
     ReaderVolumeKeyService.instance.stop();
@@ -294,63 +324,82 @@ class ComicReaderController extends BaseController {
   /// 显示目录
   void showMenu() async {
     setShowControls();
-    showModalBottomSheet(
-      context: Get.context!,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(12),
-          topRight: Radius.circular(12),
+    final darkTheme = AppStyle.m3eDarkTheme;
+    final colorScheme = darkTheme.colorScheme;
+    showPredictiveM3EModalBottomSheet(
+      context: Get.overlayContext ?? Get.context!,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 520),
+      builder: (context) => M3EBottomSheet(
+        style: darkTheme.extension<M3EBottomSheetThemeData>()?.style,
+        backgroundColor: colorScheme.surfaceContainerLow,
+        title: Text(
+          "目录 (${chapters.length})",
+          style: darkTheme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: colorScheme.onSurface,
+          ),
         ),
-      ),
-      constraints: const BoxConstraints(
-        maxWidth: 500,
-      ),
-      backgroundColor: AppStyle.darkTheme.scaffoldBackgroundColor,
-      builder: (context) => Theme(
-        data: AppStyle.darkTheme,
-        child: Column(
-          children: [
-            ListTile(
-              title: Text("目录(${chapters.length})"),
-              trailing: IconButton(
-                onPressed: Get.back,
-                icon: const Icon(Icons.close),
-              ),
-              contentPadding: AppStyle.edgeInsetsL12,
+        actions: [
+          Theme(
+            data: darkTheme,
+            child: IconButton(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.close),
             ),
-            Divider(
-              height: 1.0,
-              color: Colors.grey.withValues(alpha: .2),
-            ),
-            Expanded(
-              child: ScrollablePositionedList.separated(
-                initialScrollIndex: chapterIndex.value,
-                itemCount: chapters.length,
-                separatorBuilder: (_, i) => Divider(
-                  indent: 12,
-                  endIndent: 12,
-                  height: 1.0,
-                  color: Colors.grey.withValues(alpha: .2),
-                ),
-                itemBuilder: (_, i) {
-                  var item = chapters[i];
-                  return ListTile(
-                    selected: i == chapterIndex.value,
-                    title: Text(item.chapterTitle),
+          ),
+        ],
+        child: Theme(
+          data: darkTheme,
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.62,
+            child: ScrollablePositionedList.separated(
+              initialScrollIndex: chapterIndex.value,
+              itemCount: chapters.length,
+              separatorBuilder: (_, i) => AppStyle.vGap4,
+              itemBuilder: (_, i) {
+                var item = chapters[i];
+                final selected = i == chapterIndex.value;
+                return Material(
+                  color: selected
+                      ? colorScheme.primaryContainer
+                      : colorScheme.surfaceContainerHigh,
+                  borderRadius: AppStyle.radius16,
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                    selected: selected,
+                    title: Text(
+                      item.chapterTitle,
+                      style: TextStyle(
+                        color: selected
+                            ? colorScheme.onPrimaryContainer
+                            : colorScheme.onSurface,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
                     subtitle: item.updateTime != 0
                         ? Text(
-                            "更新于${Utils.formatTimestampToDate(item.updateTime)}")
+                            "更新于${Utils.formatTimestampToDate(item.updateTime)}",
+                            style: TextStyle(
+                              color: selected
+                                  ? colorScheme.onPrimaryContainer
+                                      .withValues(alpha: 0.8)
+                                  : colorScheme.onSurfaceVariant,
+                            ),
+                          )
                         : null,
                     onTap: () {
                       chapterIndex.value = i;
                       loadDetail();
-                      Get.back();
+                      Navigator.of(context).pop();
                     },
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
-          ],
+          ),
         ),
       ),
       routeSettings: const RouteSettings(name: "/modalBottomSheet"),
@@ -410,7 +459,8 @@ class ComicReaderController extends BaseController {
     } else {
       anime && pageAnimation
           ? preloadPageController.animateToPage(page,
-              duration: const Duration(milliseconds: 200), curve: Curves.linear)
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic)
           : preloadPageController.jumpToPage(page);
     }
   }
@@ -418,188 +468,229 @@ class ComicReaderController extends BaseController {
   /// 查看吐槽
   void showComment() {
     setShowControls();
-    TextEditingController tucaoController = TextEditingController();
-    showModalBottomSheet(
-      context: Get.context!,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(12),
-          topRight: Radius.circular(12),
-        ),
-      ),
-      constraints: const BoxConstraints(
-        maxWidth: 500,
-      ),
+    final TextEditingController tucaoController = TextEditingController();
+    final darkTheme = AppStyle.m3eDarkTheme;
+    final colorScheme = darkTheme.colorScheme;
+    showPredictiveM3EModalBottomSheet(
+      context: Get.overlayContext ?? Get.context!,
+      constraints: const BoxConstraints(maxWidth: 520),
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: AppStyle.darkTheme.scaffoldBackgroundColor,
-      builder: (context) => Theme(
-        data: AppStyle.darkTheme,
-        child: Column(
-          children: [
-            ListTile(
-              title: Text("吐槽(${viewPoints.length})"),
-              trailing: IconButton(
-                onPressed: Get.back,
+      builder: (context) {
+        final viewInsetsBottom = MediaQuery.viewInsetsOf(context).bottom;
+        final screenHeight = MediaQuery.sizeOf(context).height;
+        final topPadding = MediaQuery.paddingOf(context).top;
+        final bodyHeight = (screenHeight - viewInsetsBottom - topPadding - 140)
+            .clamp(160.0, screenHeight * 0.65);
+        return M3EBottomSheet(
+          style: darkTheme.extension<M3EBottomSheetThemeData>()?.style,
+          backgroundColor: colorScheme.surfaceContainerLow,
+          title: Obx(
+            () => Text(
+              "吐槽 (${viewPoints.length})",
+              style: darkTheme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: colorScheme.onSurface,
+              ),
+            ),
+          ),
+          actions: [
+            Theme(
+              data: darkTheme,
+              child: IconButton(
+                onPressed: () => Navigator.of(context).pop(),
                 icon: const Icon(Icons.close),
-              ),
-              contentPadding: AppStyle.edgeInsetsL12,
-            ),
-            Divider(
-              height: 1.0,
-              color: Colors.grey.withValues(alpha: .2),
-            ),
-            Expanded(
-              child: EasyRefresh(
-                header: const MaterialHeader(),
-                onRefresh: () async {
-                  loadViewPoints();
-                },
-                child: Obx(
-                  () => settings.comicReaderOldViewPoint.value
-                      ? SingleChildScrollView(
-                          child: Padding(
-                            padding: AppStyle.edgeInsetsA12,
-                            child: Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: viewPoints.map<Widget>((item) {
-                                return InkWell(
-                                  onTap: () {
-                                    // likeViewPoint(item);
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.blue,
-                                      borderRadius: AppStyle.radius8,
-                                    ),
-                                    child: Text(
-                                      item.content,
-                                      style:
-                                          const TextStyle(color: Colors.white),
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                            ),
-                          ),
-                        )
-                      : ListView.separated(
-                          padding: EdgeInsets.zero,
-                          itemCount: viewPoints.length,
-                          separatorBuilder: (_, i) => Divider(
-                            indent: 12,
-                            endIndent: 12,
-                            height: 1.0,
-                            color: Colors.grey.withValues(alpha: .2),
-                          ),
-                          itemBuilder: (_, i) {
-                            var item = viewPoints[i];
-                            return Padding(
-                              padding: AppStyle.edgeInsetsA12
-                                  .copyWith(top: 8, bottom: 8),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      item.content,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 15,
-                                      ),
-                                    ),
-                                  ),
-                                  AppStyle.hGap12,
-                                  // TextButton.icon(
-                                  //   style: TextButton.styleFrom(
-                                  //     tapTargetSize:
-                                  //         MaterialTapTargetSize.shrinkWrap,
-                                  //   ),
-                                  //   onPressed: () {
-                                  //     likeViewPoint(item);
-                                  //   },
-                                  //   icon: const Icon(
-                                  //     Remix.thumb_up_line,
-                                  //     size: 16,
-                                  //   ),
-                                  //   label: Obx(() => Text("${item.num.value}")),
-                                  // ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ),
-            ),
-            Container(
-              padding: AppStyle.edgeInsetsA8.copyWith(
-                bottom: 8 + AppStyle.bottomBarHeight,
-              ),
-              child: TextField(
-                controller: tucaoController,
-                onSubmitted: (e) {
-                  sendViewPoint(e);
-                },
-                decoration: InputDecoration(
-                  hintText: "发表吐槽",
-                  contentPadding: AppStyle.edgeInsetsH12,
-                  border: const OutlineInputBorder(),
-                  suffixIcon: TextButton(
-                    onPressed: () {
-                      sendViewPoint(tucaoController.text);
-                    },
-                    child: const Text("发布"),
-                  ),
-                ),
               ),
             ),
           ],
-        ),
-      ),
+          child: AnimatedPadding(
+            duration: const Duration(milliseconds: 120),
+            curve: Curves.easeOut,
+            padding: EdgeInsets.only(bottom: viewInsetsBottom),
+            child: Theme(
+              data: darkTheme,
+              child: SizedBox(
+                height: bodyHeight,
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: EasyRefresh(
+                        header: const M3ERefreshHeader(),
+                        onRefresh: () async {
+                          loadViewPoints();
+                        },
+                        child: Obx(
+                          () => viewPoints.isEmpty
+                              ? ListView(
+                                  physics:
+                                      const AlwaysScrollableScrollPhysics(),
+                                  children: const [
+                                    SizedBox(height: 36),
+                                    M3EEmptyViewPointsWidget(),
+                                  ],
+                                )
+                              : settings.comicReaderOldViewPoint.value
+                                  ? SingleChildScrollView(
+                                      physics:
+                                          const AlwaysScrollableScrollPhysics(),
+                                      child: SelectionArea(
+                                        child: Wrap(
+                                          spacing: 8,
+                                          runSpacing: 8,
+                                          children:
+                                              viewPoints.map<Widget>((item) {
+                                            return Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 12,
+                                                vertical: 6,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: colorScheme
+                                                    .primaryContainer,
+                                                borderRadius:
+                                                    AppStyle.radiusFull,
+                                              ),
+                                              child: Text(
+                                                item.content,
+                                                style: TextStyle(
+                                                  color: colorScheme
+                                                      .onPrimaryContainer,
+                                                ),
+                                              ),
+                                            );
+                                          }).toList(),
+                                        ),
+                                      ),
+                                    )
+                                  : SelectionArea(
+                                      child: ListView.separated(
+                                        padding: EdgeInsets.zero,
+                                        itemCount: viewPoints.length,
+                                        separatorBuilder: (_, i) =>
+                                            AppStyle.vGap8,
+                                        itemBuilder: (_, i) {
+                                          var item = viewPoints[i];
+                                          return Container(
+                                            padding: AppStyle.edgeInsetsA12,
+                                            decoration: BoxDecoration(
+                                              color: colorScheme
+                                                  .surfaceContainerHigh,
+                                              borderRadius: AppStyle.radius16,
+                                            ),
+                                            child: Text(
+                                              item.content,
+                                              style: TextStyle(
+                                                color: colorScheme.onSurface,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                        ),
+                      ),
+                    ),
+                    AppStyle.vGap12,
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: tucaoController,
+                            textInputAction: TextInputAction.send,
+                            style: TextStyle(color: colorScheme.onSurface),
+                            onSubmitted: (e) {
+                              sendViewPoint(e);
+                            },
+                            decoration: InputDecoration(
+                              hintText: "发表吐槽",
+                              isDense: true,
+                              filled: true,
+                              fillColor: colorScheme.surfaceContainerHigh,
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: AppStyle.radiusFull,
+                                borderSide: BorderSide.none,
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: AppStyle.radiusFull,
+                                borderSide: BorderSide(
+                                  color: colorScheme.primary,
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        AppStyle.hGap8,
+                        M3EButton(
+                          style: M3EButtonStyle.filled,
+                          size: M3EButtonSize.sm,
+                          onPressed: () {
+                            sendViewPoint(tucaoController.text);
+                          },
+                          child: const Text("发布"),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
       routeSettings: const RouteSettings(name: "/modalBottomSheet"),
-    );
+    ).whenComplete(() => tucaoController.dispose());
   }
 
   /// 显示设置
   void showSettings() {
     setShowControls();
-
-    showModalBottomSheet(
-      context: Get.context!,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(12),
-          topRight: Radius.circular(12),
+    final darkTheme = AppStyle.m3eDarkTheme;
+    final colorScheme = darkTheme.colorScheme;
+    showPredictiveM3EModalBottomSheet(
+      context: Get.overlayContext ?? Get.context!,
+      constraints: const BoxConstraints(maxWidth: 520),
+      isScrollControlled: true,
+      builder: (context) => M3EBottomSheet(
+        style: darkTheme.extension<M3EBottomSheetThemeData>()?.style,
+        backgroundColor: colorScheme.surfaceContainerLow,
+        title: Text(
+          "阅读设置",
+          style: darkTheme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: colorScheme.onSurface,
+          ),
         ),
-      ),
-      constraints: const BoxConstraints(
-        maxWidth: 500,
-      ),
-      backgroundColor: AppStyle.darkTheme.scaffoldBackgroundColor,
-      builder: (context) => Theme(
-        data: AppStyle.darkTheme,
-        child: Column(
-          children: [
-            ListTile(
-              title: const Text("设置"),
-              trailing: IconButton(
-                onPressed: Get.back,
-                icon: const Icon(Icons.close),
-              ),
-              contentPadding: AppStyle.edgeInsetsL12,
+        actions: [
+          Theme(
+            data: darkTheme,
+            child: IconButton(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.close),
             ),
-            Expanded(
-              child: Obx(
-                () => ListView(
-                  padding: AppStyle.edgeInsetsA12,
-                  children: [
-                    buildBGItem(
-                      child: SwitchListTile(
+          ),
+        ],
+        child: Theme(
+          data: darkTheme,
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.58,
+            child: Obx(
+              () => ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  M3ESegmentedColumn(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      SwitchListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
                         value: settings.comicReaderHD.value,
                         onChanged: (e) {
                           settings.setComicReaderHD(e);
@@ -608,57 +699,51 @@ class ComicReaderController extends BaseController {
                         title: const Text("优先加载高清图"),
                         subtitle: const Text("部分单行本可能未分页"),
                       ),
-                    ),
-                    //AppStyle.vGap12,
-                    Visibility(
-                      //条漫不允许修改阅读方向
-                      visible: !isLongComic,
-                      child: Padding(
-                        padding: AppStyle.edgeInsetsT12,
-                        child: buildBGItem(
-                          child: ListTile(
-                            title: const Text("阅读方向"),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                buildSelectedButton(
-                                  onTap: () {
-                                    setDirection(ReaderDirection.kLeftToRight);
-                                  },
-                                  selected:
-                                      settings.comicReaderDirection.value ==
-                                          ReaderDirection.kLeftToRight,
-                                  child: const Icon(Remix.arrow_right_line),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          children: [
+                            const Expanded(child: Text("阅读方向")),
+                            M3EToggleButtonGroup(
+                              type: M3EButtonGroupType.connected,
+                              size: M3EButtonSize.xs,
+                              selectedIndex: direction.value ==
+                                      ReaderDirection.kLeftToRight
+                                  ? 0
+                                  : direction.value ==
+                                          ReaderDirection.kRightToLeft
+                                      ? 1
+                                      : 2,
+                              onSelectedIndexChanged: (idx) {
+                                if (idx == 0) {
+                                  setDirection(ReaderDirection.kLeftToRight);
+                                } else if (idx == 1) {
+                                  setDirection(ReaderDirection.kRightToLeft);
+                                } else if (idx == 2) {
+                                  setDirection(ReaderDirection.kUpToDown);
+                                }
+                              },
+                              actions: const [
+                                M3EToggleButtonGroupAction(
+                                  icon: Icon(Remix.arrow_right_line, size: 16),
                                 ),
-                                AppStyle.hGap8,
-                                buildSelectedButton(
-                                  onTap: () {
-                                    setDirection(ReaderDirection.kRightToLeft);
-                                  },
-                                  selected:
-                                      settings.comicReaderDirection.value ==
-                                          ReaderDirection.kRightToLeft,
-                                  child: const Icon(Remix.arrow_left_line),
+                                M3EToggleButtonGroupAction(
+                                  icon: Icon(Remix.arrow_left_line, size: 16),
                                 ),
-                                AppStyle.hGap8,
-                                buildSelectedButton(
-                                  onTap: () {
-                                    setDirection(ReaderDirection.kUpToDown);
-                                  },
-                                  selected:
-                                      settings.comicReaderDirection.value ==
-                                          ReaderDirection.kUpToDown,
-                                  child: const Icon(Remix.arrow_down_line),
-                                )
+                                M3EToggleButtonGroupAction(
+                                  icon: Icon(Remix.arrow_down_line, size: 16),
+                                ),
                               ],
                             ),
-                          ),
+                          ],
                         ),
                       ),
-                    ),
-                    AppStyle.vGap12,
-                    buildBGItem(
-                      child: SwitchListTile(
+                      SwitchListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
                         value: settings.comicReaderLeftHandMode.value,
                         onChanged: (e) {
                           settings.setComicReaderLeftHandMode(e);
@@ -666,10 +751,9 @@ class ComicReaderController extends BaseController {
                         title: const Text("操作反转"),
                         subtitle: const Text("点击左侧下一页，右侧上一页"),
                       ),
-                    ),
-                    AppStyle.vGap12,
-                    buildBGItem(
-                      child: SwitchListTile(
+                      SwitchListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
                         value: settings.comicReaderFullScreen.value,
                         onChanged: (e) {
                           settings.setComicReaderFullScreen(e);
@@ -679,22 +763,21 @@ class ComicReaderController extends BaseController {
                             exitFull();
                           }
                         },
-                        title: const Text("全屏阅读"),
+                        title: const Text("隐藏状态栏"),
+                        subtitle: const Text("全屏沉浸阅读"),
                       ),
-                    ),
-                    AppStyle.vGap12,
-                    buildBGItem(
-                      child: SwitchListTile(
+                      SwitchListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
                         value: settings.comicReaderShowStatus.value,
                         onChanged: (e) {
                           settings.setComicReaderShowStatus(e);
                         },
                         title: const Text("显示状态信息"),
                       ),
-                    ),
-                    AppStyle.vGap12,
-                    buildBGItem(
-                      child: SwitchListTile(
+                      SwitchListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
                         value: settings.comicReaderShowViewPoint.value,
                         onChanged: (e) {
                           settings.setComicReaderShowViewPoint(e);
@@ -702,64 +785,40 @@ class ComicReaderController extends BaseController {
                         },
                         title: const Text("显示吐槽"),
                       ),
-                    ),
-                    // AppStyle.vGap12,
-                    // buildBGItem(
-                    //   child: SwitchListTile(
-                    //     value: settings.comicReaderOldViewPoint.value,
-                    //     onChanged: (e) {
-                    //       settings.setComicReaderOldViewPoint(e);
-                    //     },
-                    //     title: const Text("旧板吐槽"),
-                    //   ),
-                    // ),
-                    AppStyle.vGap12,
-                    buildBGItem(
-                      child: SwitchListTile(
+                      SwitchListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
                         value: settings.comicReaderPageAnimation.value,
                         onChanged: (e) {
                           settings.setComicReaderPageAnimation(e);
                         },
                         title: const Text("翻页动画"),
                       ),
-                    ),
-                  ],
-                ),
+                      SwitchListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
+                        value: settings.comicReaderVolumeKeyTurnPage.value,
+                        onChanged: (e) {
+                          settings.setComicReaderVolumeKeyTurnPage(e);
+                        },
+                        title: const Text("音量键翻页"),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
-    );
-  }
-
-  Widget buildBGItem({required Widget child}) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: AppStyle.radius8,
-        color: AppStyle.darkTheme.cardColor,
-      ),
-      child: child,
-    );
-  }
-
-  Widget buildSelectedButton(
-      {required Widget child, bool selected = false, Function()? onTap}) {
-    return OutlinedButton(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: selected ? Colors.blue : Colors.grey,
-        side: BorderSide(
-          color: selected ? Colors.blue : Colors.grey,
-        ),
-      ),
-      onPressed: onTap,
-      child: child,
     );
   }
 
   void setDirection(int value) {
     initialIndex = currentIndex.value;
-    settings.setComicReaderDirection(value);
+    if (!isLongComic) {
+      settings.setComicReaderDirection(value);
+    }
     direction.value = value;
     if (initialIndex != 0) {
       Future.delayed(const Duration(milliseconds: 200), () {
@@ -798,18 +857,12 @@ class ComicReaderController extends BaseController {
 
   /// 进入全屏
   void setFull() {
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: [],
-    );
+    ReaderSystemUiService.setStatusBarHidden(true);
   }
 
   /// 进入全屏edgeToEdge模式
   void setFullEdge() {
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.edgeToEdge,
-      overlays: SystemUiOverlay.values,
-    );
+    ReaderSystemUiService.setStatusBarHidden(false);
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
@@ -820,10 +873,7 @@ class ComicReaderController extends BaseController {
 
   /// 退出全屏
   void exitFull() {
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: SystemUiOverlay.values,
-    );
+    ReaderSystemUiService.setStatusBarHidden(false);
   }
 
   void likeViewPoint(ComicViewPointModel item) async {
@@ -863,17 +913,20 @@ class ComicReaderController extends BaseController {
   }
 
   void keyDown(LogicalKeyboardKey key) {
+    if (!Platform.isAndroid && settings.comicReaderVolumeKeyTurnPage.value) {
+      if (key == LogicalKeyboardKey.audioVolumeUp) {
+        forwardPage();
+        return;
+      } else if (key == LogicalKeyboardKey.audioVolumeDown) {
+        nextPage();
+        return;
+      }
+    }
     if (key == LogicalKeyboardKey.arrowLeft ||
-        key == LogicalKeyboardKey.pageUp ||
-        (!Platform.isAndroid &&
-            settings.readerVolumeKeyTurnPage.value &&
-            key == LogicalKeyboardKey.audioVolumeUp)) {
+        key == LogicalKeyboardKey.pageUp) {
       forwardPageByInput();
     } else if (key == LogicalKeyboardKey.arrowRight ||
-        key == LogicalKeyboardKey.pageDown ||
-        (!Platform.isAndroid &&
-            settings.readerVolumeKeyTurnPage.value &&
-            key == LogicalKeyboardKey.audioVolumeDown)) {
+        key == LogicalKeyboardKey.pageDown) {
       nextPageByInput();
     }
   }

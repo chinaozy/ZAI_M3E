@@ -3,29 +3,32 @@ import 'dart:io';
 
 import 'package:battery_plus/battery_plus.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:zai_x/app/app_color.dart';
-import 'package:zai_x/app/app_constant.dart';
-import 'package:zai_x/app/dialog_utils.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/models/db/download_status.dart';
-import 'package:zai_x/models/db/novel_download_info.dart';
-import 'package:zai_x/services/app_settings_service.dart';
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/app/log.dart';
-import 'package:zai_x/models/novel/novel_detail_model.dart';
-import 'package:zai_x/requests/novel_request.dart';
-import 'package:zai_x/services/db_service.dart';
-import 'package:zai_x/services/novel_download_service.dart';
-import 'package:zai_x/services/novel_font_service.dart';
-import 'package:zai_x/services/reader_volume_key_service.dart';
-import 'package:zai_x/services/user_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:html_unescape/html_unescape.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import 'package:zai_x/app/app_color.dart';
+import 'package:zai_x/app/app_constant.dart';
+import 'package:zai_x/app/app_style.dart';
+import 'package:zai_x/app/controller/base_controller.dart';
+import 'package:zai_x/app/dialog_utils.dart';
+import 'package:zai_x/app/log.dart';
+import 'package:zai_x/models/db/download_status.dart';
+import 'package:zai_x/models/db/novel_download_info.dart';
+import 'package:zai_x/models/novel/novel_detail_model.dart';
+import 'package:zai_x/requests/novel_request.dart';
+import 'package:zai_x/services/app_settings_service.dart';
+import 'package:zai_x/services/db_service.dart';
+import 'package:zai_x/widgets/predictive_back_widgets.dart';
+import 'package:zai_x/services/novel_download_service.dart';
+import 'package:zai_x/services/novel_font_service.dart';
+import 'package:zai_x/services/reader_system_ui_service.dart';
+import 'package:zai_x/services/reader_volume_key_service.dart';
+import 'package:zai_x/services/user_service.dart';
 
 // ignore: depend_on_referenced_packages
 import 'package:path/path.dart' as p;
@@ -71,6 +74,9 @@ class NovelReaderController extends BaseController {
   /// 电量信息监听
   StreamSubscription<BatteryState>? batterySubscription;
 
+  /// 时钟定时器
+  Timer? _clockTimer;
+
   /// 连接类型
   Rx<ConnectivityResult> connectivityType =
       Rx<ConnectivityResult>(ConnectivityResult.other);
@@ -80,6 +86,9 @@ class NovelReaderController extends BaseController {
 
   /// 显示电量
   RxBool showBattery = true.obs;
+
+  /// 当前时间（HH:mm）
+  RxString currentTime = "".obs;
 
   /// 文本内容
   var content = "".obs;
@@ -112,14 +121,19 @@ class NovelReaderController extends BaseController {
   void onInit() {
     initConnectivity();
     initBattery();
+    initClock();
     direction.value = settings.novelReaderDirection.value;
 
     scrollController.addListener(listenVertical);
-    setFull();
+    if (settings.novelReaderFullScreen.value) {
+      setFull();
+    } else {
+      exitFull();
+    }
     ReaderVolumeKeyService.instance.start(
-      enabled: settings.readerVolumeKeyTurnPage.value,
-      onVolumeUp: forwardPageByInput,
-      onVolumeDown: nextPageByInput,
+      enabled: settings.novelReaderVolumeKeyTurnPage.value,
+      onVolumeUp: forwardPage,
+      onVolumeDown: nextPage,
     );
 
     loadContent();
@@ -151,6 +165,22 @@ class NovelReaderController extends BaseController {
     } catch (e) {
       showBattery.value = false;
     }
+  }
+
+  /// 初始化时钟
+  void initClock() {
+    _updateClock();
+    _clockTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _updateClock(),
+    );
+  }
+
+  void _updateClock() {
+    final now = DateTime.now();
+    final hh = now.hour.toString().padLeft(2, '0');
+    final mm = now.minute.toString().padLeft(2, '0');
+    currentTime.value = '$hh:$mm';
   }
 
   /// 初始化连接状态
@@ -190,6 +220,7 @@ class NovelReaderController extends BaseController {
   @override
   void onClose() {
     scrollController.removeListener(listenVertical);
+    _clockTimer?.cancel();
     connectivitySubscription?.cancel();
     batterySubscription?.cancel();
     ReaderVolumeKeyService.instance.stop();
@@ -424,7 +455,8 @@ class NovelReaderController extends BaseController {
     } else {
       anime && pageAnimation
           ? pageController.animateToPage(page,
-              duration: const Duration(milliseconds: 200), curve: Curves.linear)
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic)
           : pageController.jumpToPage(page);
     }
   }
@@ -432,112 +464,133 @@ class NovelReaderController extends BaseController {
   /// 显示设置
   void showSettings() {
     setShowControls();
-
-    showModalBottomSheet(
-      context: Get.context!,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(12),
-          topRight: Radius.circular(12),
+    final darkTheme = AppStyle.m3eDarkTheme;
+    final colorScheme = darkTheme.colorScheme;
+    showPredictiveM3EModalBottomSheet(
+      context: Get.overlayContext ?? Get.context!,
+      constraints: const BoxConstraints(maxWidth: 520),
+      isScrollControlled: true,
+      builder: (context) => M3EBottomSheet(
+        style: darkTheme.extension<M3EBottomSheetThemeData>()?.style,
+        backgroundColor: colorScheme.surfaceContainerLow,
+        title: Text(
+          "阅读设置",
+          style: darkTheme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: colorScheme.onSurface,
+          ),
         ),
-      ),
-      constraints: const BoxConstraints(
-        maxWidth: 500,
-      ),
-      backgroundColor: AppStyle.darkTheme.scaffoldBackgroundColor,
-      builder: (context) => Theme(
-        data: AppStyle.darkTheme,
-        child: Column(
-          children: [
-            ListTile(
-              title: const Text("设置"),
-              trailing: IconButton(
-                onPressed: Get.back,
-                icon: const Icon(Icons.close),
-              ),
-              contentPadding: AppStyle.edgeInsetsL12,
+        actions: [
+          Theme(
+            data: darkTheme,
+            child: IconButton(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.close),
             ),
-            Expanded(
-              child: Obx(
-                () => ListView(
-                  padding: AppStyle.edgeInsetsA12,
-                  children: [
-                    buildBGItem(
-                      child: ListTile(
-                        title: const Text("阅读方向"),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
+          ),
+        ],
+        child: Theme(
+          data: darkTheme,
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.65,
+            child: Obx(
+              () => ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  M3ESegmentedColumn(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        child: Row(
                           children: [
-                            buildSelectedButton(
-                              onTap: () {
-                                setDirection(ReaderDirection.kLeftToRight);
+                            const Expanded(child: Text("阅读方向")),
+                            M3EToggleButtonGroup(
+                              type: M3EButtonGroupType.connected,
+                              size: M3EButtonSize.xs,
+                              selectedIndex: settings.novelReaderDirection.value ==
+                                      ReaderDirection.kLeftToRight
+                                  ? 0
+                                  : settings.novelReaderDirection.value ==
+                                          ReaderDirection.kRightToLeft
+                                      ? 1
+                                      : 2,
+                              onSelectedIndexChanged: (idx) {
+                                if (idx == 0) {
+                                  setDirection(ReaderDirection.kLeftToRight);
+                                } else if (idx == 1) {
+                                  setDirection(ReaderDirection.kRightToLeft);
+                                } else if (idx == 2) {
+                                  setDirection(ReaderDirection.kUpToDown);
+                                }
                               },
-                              selected: settings.novelReaderDirection.value ==
-                                  ReaderDirection.kLeftToRight,
-                              child: const Icon(Remix.arrow_right_line),
+                              actions: const [
+                                M3EToggleButtonGroupAction(
+                                  icon: Icon(Remix.arrow_right_line, size: 16),
+                                ),
+                                M3EToggleButtonGroupAction(
+                                  icon: Icon(Remix.arrow_left_line, size: 16),
+                                ),
+                                M3EToggleButtonGroupAction(
+                                  icon: Icon(Remix.arrow_down_line, size: 16),
+                                ),
+                              ],
                             ),
-                            AppStyle.hGap8,
-                            buildSelectedButton(
-                              onTap: () {
-                                setDirection(ReaderDirection.kRightToLeft);
-                              },
-                              selected: settings.novelReaderDirection.value ==
-                                  ReaderDirection.kRightToLeft,
-                              child: const Icon(Remix.arrow_left_line),
-                            ),
-                            AppStyle.hGap8,
-                            buildSelectedButton(
-                              onTap: () {
-                                setDirection(ReaderDirection.kUpToDown);
-                              },
-                              selected: settings.novelReaderDirection.value ==
-                                  ReaderDirection.kUpToDown,
-                              child: const Icon(Remix.arrow_down_line),
-                            )
                           ],
                         ),
                       ),
-                    ),
-                    AppStyle.vGap12,
-                    buildBGItem(
-                      child: ListTile(
-                        title: const Text("阅读主题"),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: AppColor.novelThemes.keys
-                              .map(
-                                (e) => GestureDetector(
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            const Expanded(child: Text("阅读主题")),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: AppColor.novelThemes.keys.map((e) {
+                                final selected =
+                                    settings.novelReaderTheme.value == e;
+                                return GestureDetector(
                                   onTap: () {
                                     settings.setNovelReaderTheme(e);
                                   },
                                   child: Container(
                                     margin: AppStyle.edgeInsetsL8,
-                                    height: 36,
-                                    width: 36,
+                                    height: 34,
+                                    width: 34,
                                     decoration: BoxDecoration(
                                       color: AppColor.novelThemes[e]!.first,
-                                      borderRadius: AppStyle.radius24,
-                                    ),
-                                    child: Visibility(
-                                      visible: AppColor.novelThemes.keys
-                                              .toList()
-                                              .indexOf(e) ==
-                                          settings.novelReaderTheme.value,
-                                      child: Icon(
-                                        Icons.check,
-                                        color: AppColor.novelThemes[e]!.last,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: selected
+                                            ? colorScheme.primary
+                                            : colorScheme.outlineVariant,
+                                        width: selected ? 2.5 : 1,
                                       ),
                                     ),
+                                    child: selected
+                                        ? Icon(
+                                            Icons.check,
+                                            size: 16,
+                                            color:
+                                                AppColor.novelThemes[e]!.last,
+                                          )
+                                        : null,
                                   ),
-                                ),
-                              )
-                              .toList(),
+                                );
+                              }).toList(),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    AppStyle.vGap12,
-                    buildBGItem(
-                      child: SwitchListTile(
+                      SwitchListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
                         value: settings.novelReaderLeftHandMode.value,
                         onChanged: (e) {
                           settings.setNovelReaderLeftHandMode(e);
@@ -545,117 +598,149 @@ class NovelReaderController extends BaseController {
                         title: const Text("操作反转"),
                         subtitle: const Text("点击左侧下一页，右侧上一页"),
                       ),
-                    ),
-                    AppStyle.vGap12,
-                    buildBGItem(
-                      child: SwitchListTile(
+                      SwitchListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
+                        value: settings.novelReaderFullScreen.value,
+                        onChanged: (e) {
+                          settings.setNovelReaderFullScreen(e);
+                          if (e) {
+                            setFull();
+                          } else {
+                            exitFull();
+                          }
+                        },
+                        title: const Text("隐藏状态栏"),
+                        subtitle: const Text("全屏沉浸阅读"),
+                      ),
+                      SwitchListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
                         value: settings.novelReaderShowStatus.value,
                         onChanged: (e) {
                           settings.setNovelReaderShowStatus(e);
                         },
                         title: const Text("显示状态信息"),
                       ),
-                    ),
-                    AppStyle.vGap12,
-                    buildBGItem(
-                      child: SwitchListTile(
+                      SwitchListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
                         value: settings.novelReaderPageAnimation.value,
                         onChanged: (e) {
                           settings.setNovelReaderPageAnimation(e);
                         },
                         title: const Text("翻页动画"),
                       ),
-                    ),
-                    AppStyle.vGap12,
-                    buildBGItem(
-                      child: ListTile(
-                        title: const Text("字体大小"),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
+                      SwitchListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
+                        value: settings.novelReaderVolumeKeyTurnPage.value,
+                        onChanged: (e) {
+                          settings.setNovelReaderVolumeKeyTurnPage(e);
+                        },
+                        title: const Text("音量键翻页"),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            OutlinedButton(
-                              onPressed: () {
-                                settings.setNovelReaderFontSize(
-                                  settings.novelReaderFontSize.value + 1,
-                                );
-                              },
-                              child: const Icon(
-                                Icons.add,
-                                color: Colors.grey,
-                              ),
+                            Row(
+                              children: [
+                                const Expanded(child: Text("字体大小")),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.secondaryContainer,
+                                    borderRadius: AppStyle.radiusFull,
+                                  ),
+                                  child: Text(
+                                    "${settings.novelReaderFontSize.value}",
+                                    style: TextStyle(
+                                      color: colorScheme.onSecondaryContainer,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            AppStyle.hGap12,
-                            Text("${settings.novelReaderFontSize.value}"),
-                            AppStyle.hGap12,
-                            OutlinedButton(
-                              onPressed: () {
-                                settings.setNovelReaderFontSize(
-                                  settings.novelReaderFontSize.value - 1,
-                                );
+                            M3ESlider(
+                              min: 10,
+                              max: 36,
+                              divisions: 26,
+                              value: settings.novelReaderFontSize.value
+                                  .toDouble()
+                                  .clamp(10, 36),
+                              label: "${settings.novelReaderFontSize.value}",
+                              onChanged: (v) {
+                                settings.setNovelReaderFontSize(v.round());
                               },
-                              child: const Icon(
-                                Icons.remove,
-                                color: Colors.grey,
-                              ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                    AppStyle.vGap12,
-                    buildBGItem(
-                      child: ListTile(
+                      ListTile(
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 16),
                         title: const Text("字体"),
                         subtitle: Text(settings.novelReaderFontName),
                         onTap: showFontDialog,
-                        trailing: const Icon(
-                          Icons.chevron_right,
-                          color: Colors.grey,
-                        ),
+                        trailing: const Icon(Icons.chevron_right),
                       ),
-                    ),
-                    AppStyle.vGap12,
-                    buildBGItem(
-                      child: ListTile(
-                        title: const Text("行距"),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            OutlinedButton(
-                              onPressed: () {
-                                settings.setNovelReaderLineSpacing(
-                                  settings.novelReaderLineSpacing.value + 0.1,
-                                );
-                              },
-                              child: const Icon(
-                                Icons.add,
-                                color: Colors.grey,
-                              ),
+                            Row(
+                              children: [
+                                const Expanded(child: Text("行距")),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.secondaryContainer,
+                                    borderRadius: AppStyle.radiusFull,
+                                  ),
+                                  child: Text(
+                                    settings.novelReaderLineSpacing.value
+                                        .toStringAsFixed(1),
+                                    style: TextStyle(
+                                      color: colorScheme.onSecondaryContainer,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            AppStyle.hGap12,
-                            Text((settings.novelReaderLineSpacing.value)
-                                .toStringAsFixed(1)),
-                            AppStyle.hGap12,
-                            OutlinedButton(
-                              onPressed: () {
+                            M3ESlider(
+                              min: 1.0,
+                              max: 3.0,
+                              divisions: 20,
+                              value: settings.novelReaderLineSpacing.value
+                                  .clamp(1.0, 3.0),
+                              label: settings.novelReaderLineSpacing.value
+                                  .toStringAsFixed(1),
+                              onChanged: (v) {
                                 settings.setNovelReaderLineSpacing(
-                                  settings.novelReaderLineSpacing.value - 0.1,
+                                  double.parse(v.toStringAsFixed(1)),
                                 );
                               },
-                              child: const Icon(
-                                Icons.remove,
-                                color: Colors.grey,
-                              ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -668,55 +753,89 @@ class NovelReaderController extends BaseController {
   }
 
   void showFontDialog() {
+    final darkTheme = AppStyle.m3eDarkTheme;
     Get.dialog(
-      Obx(
-        () => SimpleDialog(
-          title: const Text("选择字体"),
-          children: [
-            RadioListTile<String>(
-              title: const Text("系统默认"),
-              value: '',
-              groupValue: settings.novelReaderFontPath.value,
-              onChanged: (value) async {
-                Get.back();
-                await settings.setNovelReaderFontPath(value ?? '');
-              },
-            ),
-            ...settings.novelReaderFontPaths.map(
-              (path) => RadioListTile<String>(
-                title: Text(NovelFontService.instance.getFontName(path)),
-                controlAffinity: ListTileControlAffinity.leading,
-                secondary: IconButton(
-                  tooltip: "删除字体",
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => deleteFont(path),
-                ),
-                value: path,
-                groupValue: settings.novelReaderFontPath.value,
-                onChanged: (value) async {
-                  Get.back();
-                  await settings.setNovelReaderFontPath(value ?? '');
-                },
+      Theme(
+        data: darkTheme,
+        child: Obx(
+          () => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: AppStyle.radius28),
+            title: const Text("选择字体"),
+            contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  M3ESegmentedColumn(
+                    outerRadius: 20,
+                    innerRadius: 4,
+                    gap: 3,
+                    padding: EdgeInsets.zero,
+                    children: [
+                      ListTile(
+                        title: const Text("系统默认"),
+                        trailing: settings.novelReaderFontPath.value.isEmpty
+                            ? Icon(Icons.check_circle,
+                                color: darkTheme.colorScheme.primary)
+                            : const Icon(Icons.radio_button_unchecked),
+                        onTap: () async {
+                          Get.back();
+                          await settings.setNovelReaderFontPath('');
+                        },
+                      ),
+                      ...settings.novelReaderFontPaths.map(
+                        (path) {
+                          final selected =
+                              settings.novelReaderFontPath.value == path;
+                          return ListTile(
+                            title:
+                                Text(NovelFontService.instance.getFontName(path)),
+                            leading: selected
+                                ? Icon(Icons.check_circle,
+                                    color: darkTheme.colorScheme.primary)
+                                : const Icon(Icons.radio_button_unchecked),
+                            trailing: IconButton(
+                              tooltip: "删除字体",
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => deleteFont(path),
+                            ),
+                            onTap: () async {
+                              Get.back();
+                              await settings.setNovelReaderFontPath(path);
+                            },
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  AppStyle.vGap12,
+                  SizedBox(
+                    width: double.infinity,
+                    child: M3EButton.icon(
+                      style: M3EButtonStyle.tonal,
+                      size: M3EButtonSize.sm,
+                      onPressed: () async {
+                        Get.back();
+                        try {
+                          final path =
+                              await NovelFontService.instance.pickAndInstallFont(
+                            existingFontPaths: settings.novelReaderFontPaths,
+                          );
+                          if (path != null) {
+                            await settings.addNovelReaderFontPath(path);
+                          }
+                        } catch (e) {
+                          SmartDialog.showToast(e.toString());
+                        }
+                      },
+                      icon: const Icon(Icons.add),
+                      label: const Text("导入字体"),
+                    ),
+                  ),
+                ],
               ),
             ),
-            ListTile(
-              leading: const Icon(Icons.add),
-              title: const Text("导入字体"),
-              onTap: () async {
-                Get.back();
-                try {
-                  final path = await NovelFontService.instance.pickAndInstallFont(
-                    existingFontPaths: settings.novelReaderFontPaths,
-                  );
-                  if (path != null) {
-                    await settings.addNovelReaderFontPath(path);
-                  }
-                } catch (e) {
-                  SmartDialog.showToast(e.toString());
-                }
-              },
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -740,88 +859,84 @@ class NovelReaderController extends BaseController {
     }
   }
 
-  Widget buildBGItem({required Widget child}) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: AppStyle.radius8,
-        color: AppStyle.darkTheme.cardColor,
-      ),
-      child: child,
-    );
-  }
-
-  Widget buildSelectedButton(
-      {required Widget child, bool selected = false, Function()? onTap}) {
-    return OutlinedButton(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: selected ? Colors.blue : Colors.grey,
-        side: BorderSide(
-          color: selected ? Colors.blue : Colors.grey,
-        ),
-      ),
-      onPressed: onTap,
-      child: child,
-    );
-  }
-
   /// 显示目录
   void showMenu() {
     setShowControls();
-    showModalBottomSheet(
-      context: Get.context!,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(12),
-          topRight: Radius.circular(12),
+    final darkTheme = AppStyle.m3eDarkTheme;
+    final colorScheme = darkTheme.colorScheme;
+    showPredictiveM3EModalBottomSheet(
+      context: Get.overlayContext ?? Get.context!,
+      constraints: const BoxConstraints(maxWidth: 520),
+      isScrollControlled: true,
+      builder: (context) => M3EBottomSheet(
+        style: darkTheme.extension<M3EBottomSheetThemeData>()?.style,
+        backgroundColor: colorScheme.surfaceContainerLow,
+        title: Text(
+          "目录 (${chapters.length})",
+          style: darkTheme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: colorScheme.onSurface,
+          ),
         ),
-      ),
-      constraints: const BoxConstraints(
-        maxWidth: 500,
-      ),
-      backgroundColor: AppStyle.darkTheme.scaffoldBackgroundColor,
-      builder: (context) => Theme(
-        data: AppStyle.darkTheme,
-        child: Column(
-          children: [
-            ListTile(
-              title: Text("目录(${chapters.length})"),
-              trailing: IconButton(
-                onPressed: Get.back,
-                icon: const Icon(Icons.close),
-              ),
-              contentPadding: AppStyle.edgeInsetsL12,
+        actions: [
+          Theme(
+            data: darkTheme,
+            child: IconButton(
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.close),
             ),
-            Divider(
-              height: 1.0,
-              color: Colors.grey.withValues(alpha: .2),
-            ),
-            Expanded(
-              child: ScrollablePositionedList.separated(
-                initialScrollIndex: chapterIndex.value,
-                itemCount: chapters.length,
-                separatorBuilder: (_, i) => Divider(
-                  indent: 12,
-                  endIndent: 12,
-                  height: 1.0,
-                  color: Colors.grey.withValues(alpha: .2),
-                ),
-                itemBuilder: (_, i) {
-                  var item = chapters[i];
-                  return ListTile(
-                    selected: i == chapterIndex.value,
-                    title: Text(item.chapterName),
-                    subtitle: Text(item.volumeName),
+          ),
+        ],
+        child: Theme(
+          data: darkTheme,
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.62,
+            child: ScrollablePositionedList.separated(
+              initialScrollIndex: chapterIndex.value,
+              itemCount: chapters.length,
+              separatorBuilder: (_, i) => AppStyle.vGap4,
+              itemBuilder: (_, i) {
+                var item = chapters[i];
+                final selected = i == chapterIndex.value;
+                return Material(
+                  color: selected
+                      ? colorScheme.primaryContainer
+                      : colorScheme.surfaceContainerHigh,
+                  borderRadius: AppStyle.radius16,
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                    selected: selected,
+                    title: Text(
+                      item.chapterName,
+                      style: TextStyle(
+                        color: selected
+                            ? colorScheme.onPrimaryContainer
+                            : colorScheme.onSurface,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                    subtitle: Text(
+                      item.volumeName,
+                      style: TextStyle(
+                        color: selected
+                            ? colorScheme.onPrimaryContainer
+                                .withValues(alpha: 0.8)
+                            : colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                     onTap: () {
                       uploadHistory();
                       chapterIndex.value = i;
                       loadContent();
-                      Get.back();
+                      Navigator.of(context).pop();
                     },
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
-          ],
+          ),
         ),
       ),
       routeSettings: const RouteSettings(name: "/modalBottomSheet"),
@@ -844,18 +959,12 @@ class NovelReaderController extends BaseController {
 
   /// 进入全屏
   void setFull() {
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: [],
-    );
+    ReaderSystemUiService.setStatusBarHidden(true);
   }
 
   /// 进入全屏edgeToEdge模式
   void setFullEdge() {
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.edgeToEdge,
-      overlays: SystemUiOverlay.values,
-    );
+    ReaderSystemUiService.setStatusBarHidden(false);
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
       statusBarIconBrightness: Brightness.light,
@@ -866,10 +975,7 @@ class NovelReaderController extends BaseController {
 
   /// 退出全屏
   void exitFull() {
-    SystemChrome.setEnabledSystemUIMode(
-      SystemUiMode.manual,
-      overlays: SystemUiOverlay.values,
-    );
+    ReaderSystemUiService.setStatusBarHidden(false);
   }
 
   int _historyIndexForCurrentChapter() {
@@ -961,17 +1067,20 @@ class NovelReaderController extends BaseController {
   }
 
   void keyDown(LogicalKeyboardKey key) {
+    if (!Platform.isAndroid && settings.novelReaderVolumeKeyTurnPage.value) {
+      if (key == LogicalKeyboardKey.audioVolumeUp) {
+        forwardPage();
+        return;
+      } else if (key == LogicalKeyboardKey.audioVolumeDown) {
+        nextPage();
+        return;
+      }
+    }
     if (key == LogicalKeyboardKey.arrowLeft ||
-        key == LogicalKeyboardKey.pageUp ||
-        (!Platform.isAndroid &&
-            settings.readerVolumeKeyTurnPage.value &&
-            key == LogicalKeyboardKey.audioVolumeUp)) {
+        key == LogicalKeyboardKey.pageUp) {
       forwardPageByInput();
     } else if (key == LogicalKeyboardKey.arrowRight ||
-        key == LogicalKeyboardKey.pageDown ||
-        (!Platform.isAndroid &&
-            settings.readerVolumeKeyTurnPage.value &&
-            key == LogicalKeyboardKey.audioVolumeDown)) {
+        key == LogicalKeyboardKey.pageDown) {
       nextPageByInput();
     }
   }

@@ -2,23 +2,24 @@ import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:easy_refresh/easy_refresh.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:photo_view/photo_view.dart';
+import 'package:remixicon/remixicon.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:zai_x/app/app_constant.dart';
-
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/log.dart';
 import 'package:zai_x/modules/comic/reader/comic_reader_controller.dart';
 import 'package:zai_x/widgets/custom_header.dart';
 import 'package:zai_x/widgets/local_image.dart';
 import 'package:zai_x/widgets/net_image.dart';
+import 'package:zai_x/widgets/reader_preload_page_view.dart';
+import 'package:zai_x/widgets/status/app_empty_widget.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
-import 'package:get/get.dart';
-import 'package:photo_view/photo_view.dart';
-import 'package:preload_page_view/preload_page_view.dart';
-import 'package:remixicon/remixicon.dart';
-import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 class ComicReaderPage extends GetView<ComicReaderController> {
   const ComicReaderPage({super.key});
@@ -29,6 +30,9 @@ class ComicReaderPage extends GetView<ComicReaderController> {
 
   @override
   Widget build(BuildContext context) {
+    final darkTheme = AppStyle.m3eDarkTheme;
+    final colorScheme = darkTheme.colorScheme;
+    final textTheme = darkTheme.textTheme;
     return KeyboardListener(
       onKeyEvent: (e) {
         if (e.runtimeType == KeyUpEvent) {
@@ -39,22 +43,25 @@ class ComicReaderPage extends GetView<ComicReaderController> {
       focusNode: controller.focusNode,
       autofocus: true,
       child: Theme(
-        data: AppStyle.darkTheme,
+        data: darkTheme,
         child: Scaffold(
+          backgroundColor: Colors.black,
           resizeToAvoidBottomInset: false,
           body: _readerBody(Stack(
             children: [
               Obx(
                 () => Offstage(
                   offstage: controller.detail.value.chapterId == 0,
-                  child: GestureDetector(
-                    onTap: () {
-                      controller.setShowControls();
-                    },
-                    child:
-                        controller.direction.value == ReaderDirection.kUpToDown
-                            ? buildVertical()
-                            : buildHorizontal(),
+                  child: RepaintBoundary(
+                    child: GestureDetector(
+                      onTap: () {
+                        controller.setShowControls();
+                      },
+                      child: controller.direction.value ==
+                              ReaderDirection.kUpToDown
+                          ? buildVertical(context, colorScheme)
+                          : buildHorizontal(colorScheme),
+                    ),
                   ),
                 ),
               ),
@@ -101,10 +108,9 @@ class ComicReaderPage extends GetView<ComicReaderController> {
                 ),
               ),
               Obx(
-                () => Offstage(
-                  offstage: !controller.pageLoadding.value,
-                  child: const AppLoaddingWidget(),
-                ),
+                () => controller.pageLoadding.value
+                    ? const AppLoaddingWidget()
+                    : const SizedBox.shrink(),
               ),
               Obx(
                 () => Offstage(
@@ -116,39 +122,62 @@ class ComicReaderPage extends GetView<ComicReaderController> {
                 ),
               ),
               Positioned(
-                right: 0,
-                bottom: 0,
+                right: 10,
+                bottom: 8,
                 child: Obx(
                   () => Offstage(
                     offstage: !controller.settings.comicReaderShowStatus.value,
                     child: Container(
-                      decoration: const BoxDecoration(
-                        color: Colors.black38,
-                        borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(8),
-                        ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHigh
+                            .withValues(alpha: 0.78),
+                        borderRadius: AppStyle.radiusFull,
                       ),
-                      padding:
-                          AppStyle.edgeInsetsA12.copyWith(top: 4, bottom: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       child: Obx(
                         () => Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            buildConnectivity(),
-                            buildBattery(),
+                            buildConnectivity(colorScheme, textTheme),
+                            buildBattery(colorScheme, textTheme),
+                            if (controller.currentTime.value.isNotEmpty) ...[
+                              Icon(
+                                Remix.time_line,
+                                size: 12,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                              AppStyle.hGap4,
+                              Text(
+                                controller.currentTime.value,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  height: 1.0,
+                                ),
+                              ),
+                              AppStyle.hGap8,
+                            ],
                             Container(
-                              constraints: const BoxConstraints(maxWidth: 100),
+                              constraints: const BoxConstraints(maxWidth: 110),
                               child: Text(
                                 controller.detail.value.chapterTitle,
                                 overflow: TextOverflow.ellipsis,
-                                style:
-                                    const TextStyle(fontSize: 12, height: 1.0),
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onSurface,
+                                  height: 1.0,
+                                ),
                               ),
                             ),
                             AppStyle.hGap8,
                             Text(
                               "${controller.currentIndex.value + 1} / ${controller.detail.value.pageUrls.length}",
-                              style: const TextStyle(fontSize: 12, height: 1.0),
+                              style: textTheme.labelSmall?.copyWith(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                                height: 1.0,
+                              ),
                             ),
                           ],
                         ),
@@ -157,28 +186,39 @@ class ComicReaderPage extends GetView<ComicReaderController> {
                   ),
                 ),
               ),
-              //顶部
+              //顶部控制栏
               Obx(
                 () => AnimatedPositioned(
                   top: controller.showControls.value
                       ? 0
-                      : -(48 + AppStyle.statusBarHeight),
+                      : -(56 + AppStyle.statusBarHeight),
                   left: 0,
                   right: 0,
                   duration: controller.settings.eInkMode.value
                       ? Duration.zero
-                      : const Duration(milliseconds: 100),
+                      : const Duration(milliseconds: 160),
+                  curve: Curves.easeOutCubic,
                   child: Container(
-                    color: AppStyle.darkTheme.cardColor,
-                    height: 48 + AppStyle.statusBarHeight,
-                    padding: EdgeInsets.only(top: AppStyle.statusBarHeight),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerHigh
+                          .withValues(alpha: 0.94),
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(20),
+                      ),
+                    ),
+                    height: 56 + AppStyle.statusBarHeight,
+                    padding: EdgeInsets.only(
+                      top: AppStyle.statusBarHeight,
+                      left: 4,
+                      right: 12,
+                    ),
                     child: Row(
                       children: [
                         IconButton(
                           onPressed: Get.back,
                           icon: const Icon(Icons.arrow_back),
                         ),
-                        AppStyle.hGap12,
+                        AppStyle.hGap8,
                         Expanded(
                           child: Obx(
                             () => Text(
@@ -186,6 +226,10 @@ class ComicReaderPage extends GetView<ComicReaderController> {
                                   .chapterTitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: colorScheme.onSurface,
+                              ),
                             ),
                           ),
                         ),
@@ -194,78 +238,104 @@ class ComicReaderPage extends GetView<ComicReaderController> {
                   ),
                 ),
               ),
-              //底部
+              //底部 M3E Seekbar + FloatingToolbar
               Obx(
                 () => AnimatedPositioned(
                   bottom: controller.showControls.value
                       ? 0
-                      : -(104 + AppStyle.bottomBarHeight),
+                      : -(150 + AppStyle.bottomBarHeight),
                   left: 0,
                   right: 0,
                   duration: controller.settings.eInkMode.value
                       ? Duration.zero
-                      : const Duration(milliseconds: 100),
+                      : const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
                   child: Container(
-                    color: AppStyle.darkTheme.cardColor,
-                    height: 104 + AppStyle.bottomBarHeight,
-                    padding: EdgeInsets.only(bottom: AppStyle.bottomBarHeight),
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      8,
+                      16,
+                      14 + AppStyle.bottomBarHeight,
+                    ),
                     alignment: Alignment.center,
                     child: Container(
                       constraints: const BoxConstraints(
-                        maxWidth: 500,
+                        maxWidth: 520,
                       ),
                       child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          buildSilderBar(),
-                          Material(
-                            color: AppStyle.darkTheme.cardColor,
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: IconButton(
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.surfaceContainerHigh
+                                  .withValues(alpha: 0.94),
+                              borderRadius: AppStyle.radiusFull,
+                            ),
+                            child: buildSilderBar(colorScheme, textTheme),
+                          ),
+                          AppStyle.vGap8,
+                          M3EHorizontalFloatingToolbar(
+                            expanded: true,
+                            content: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: "上一话",
+                                    color: colorScheme.primary,
                                     onPressed: controller.forwardChapter,
                                     icon: const Icon(Remix.skip_back_line),
                                   ),
-                                ),
-                                Obx(
-                                  () => Visibility(
-                                    visible: controller.settings
-                                        .comicReaderShowViewPoint.value,
-                                    child: Expanded(
-                                      child: IconButton(
+                                  Obx(
+                                    () => Visibility(
+                                      visible: controller.settings
+                                          .comicReaderShowViewPoint.value,
+                                      child: M3EButton.icon(
+                                        style: M3EButtonStyle.text,
+                                        size: M3EButtonSize.xs,
                                         onPressed: controller.showComment,
                                         icon: Badge(
                                           label: Text(
                                             "${controller.viewPoints.length}",
-                                            style: const TextStyle(
-                                                color: Colors.white),
                                           ),
                                           child: const Icon(
-                                              Remix.chat_smile_2_line),
+                                            Remix.chat_smile_2_line,
+                                            size: 18,
+                                          ),
                                         ),
+                                        label: const Text("吐槽"),
                                       ),
                                     ),
                                   ),
-                                ),
-                                Expanded(
-                                  child: IconButton(
+                                  M3EButton.icon(
+                                    style: M3EButtonStyle.text,
+                                    size: M3EButtonSize.xs,
                                     onPressed: controller.showMenu,
-                                    icon: const Icon(Remix.file_list_line),
+                                    icon: const Icon(Remix.file_list_line,
+                                        size: 18),
+                                    label: const Text("目录"),
                                   ),
-                                ),
-                                Expanded(
-                                  child: IconButton(
+                                  M3EButton.icon(
+                                    style: M3EButtonStyle.text,
+                                    size: M3EButtonSize.xs,
                                     onPressed: controller.showSettings,
-                                    icon: const Icon(Remix.settings_line),
+                                    icon: const Icon(Remix.settings_line,
+                                        size: 18),
+                                    label: const Text("设置"),
                                   ),
-                                ),
-                                Expanded(
-                                  child: IconButton(
+                                  IconButton(
+                                    tooltip: "下一话",
+                                    color: colorScheme.primary,
                                     onPressed: controller.nextChapter,
                                     icon: const Icon(Remix.skip_forward_line),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ],
@@ -281,36 +351,10 @@ class ComicReaderPage extends GetView<ComicReaderController> {
     );
   }
 
-  Widget buildHorizontal() {
-    return EasyRefresh(
-      header: MaterialHeader2(
-        triggerOffset: 80,
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: AppStyle.radius24,
-          ),
-          padding: AppStyle.edgeInsetsA12,
-          child: const Icon(
-            Icons.arrow_circle_left,
-            color: Colors.blue,
-          ),
-        ),
-      ),
-      footer: MaterialFooter2(
-        triggerOffset: 80,
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: AppStyle.radius24,
-          ),
-          padding: AppStyle.edgeInsetsA12,
-          child: const Icon(
-            Icons.arrow_circle_right,
-            color: Colors.blue,
-          ),
-        ),
-      ),
+  Widget buildHorizontal(ColorScheme colorScheme) {
+    return EasyRefresh.builder(
+      header: const M3ERefreshHeader(triggerOffset: 80),
+      footer: const M3EReaderFooter(triggerOffset: 80),
       refreshOnStart: false,
       onRefresh: () async {
         controller.forwardChapter();
@@ -318,71 +362,50 @@ class ComicReaderPage extends GetView<ComicReaderController> {
       onLoad: () async {
         controller.nextChapter();
       },
-      child: PreloadPageView.builder(
-        controller: controller.preloadPageController,
-        onPageChanged: (e) {
-          controller.currentIndex.value = e;
-        },
-        reverse: controller.direction.value == ReaderDirection.kRightToLeft,
-        physics: controller.lockSwipe.value
-            ? const NeverScrollableScrollPhysics()
-            : null,
-        itemCount: controller.detail.value.pageUrls.length,
-        preloadPagesCount: controller.settings.eInkMode.value ? 2 : 4,
-        itemBuilder: (_, i) {
-          var url = controller.detail.value.pageUrls[i];
-          if (i == controller.detail.value.pageUrls.length - 1 && url == "TC") {
-            return buildViewPoints();
-          }
-          return PhotoView.customChild(
-            wantKeepAlive: true,
-            initialScale: 1.0,
-            onScaleEnd: (context, detail, e) {
-              controller.lockSwipe.value = (e.scale ?? 1) > 1.0;
-            },
-            child: controller.detail.value.isLocal
-                ? LocalImage(url, fit: BoxFit.contain)
-                : NetImage(
-                    url,
-                    fit: BoxFit.contain,
-                    progress: true,
-                  ),
-          );
-        },
+      childBuilder: (context, physics) => PhotoViewGestureDetectorScope(
+        axis: Axis.horizontal,
+        child: ReaderPreloadPageView(
+          controller: controller.preloadPageController,
+          onPageChanged: (e) {
+            controller.currentIndex.value = e;
+          },
+          reverse: controller.direction.value == ReaderDirection.kRightToLeft,
+          physics: controller.lockSwipe.value
+              ? const NeverScrollableScrollPhysics()
+              : physics,
+          itemCount: controller.detail.value.pageUrls.length,
+          preloadPagesCount: controller.settings.eInkMode.value ? 2 : 4,
+          itemBuilder: (_, i) {
+            var url = controller.detail.value.pageUrls[i];
+            if (i == controller.detail.value.pageUrls.length - 1 &&
+                url == "TC") {
+              return buildViewPoints();
+            }
+            return PhotoView.customChild(
+              wantKeepAlive: true,
+              initialScale: 1.0,
+              onScaleEnd: (context, detail, e) {
+                controller.lockSwipe.value = (e.scale ?? 1) > 1.0;
+              },
+              child: controller.detail.value.isLocal
+                  ? LocalImage(url, fit: BoxFit.contain)
+                  : NetImage(
+                      url,
+                      fit: BoxFit.contain,
+                      progress: true,
+                    ),
+            );
+          },
+        ),
       ),
     );
   }
 
-  Widget buildVertical() {
+  Widget buildVertical(BuildContext context, ColorScheme colorScheme) {
+    final viewportHeight = MediaQuery.sizeOf(context).height;
     return EasyRefresh(
-      header: MaterialHeader2(
-        triggerOffset: 80,
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: AppStyle.radius24,
-          ),
-          padding: AppStyle.edgeInsetsA12,
-          child: const Icon(
-            Icons.arrow_circle_up,
-            color: Colors.blue,
-          ),
-        ),
-      ),
-      footer: MaterialFooter2(
-        triggerOffset: 80,
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: AppStyle.radius24,
-          ),
-          padding: AppStyle.edgeInsetsA12,
-          child: const Icon(
-            Icons.arrow_circle_down,
-            color: Colors.blue,
-          ),
-        ),
-      ),
+      header: const M3ERefreshHeader(triggerOffset: 80),
+      footer: const M3EReaderFooter(triggerOffset: 80),
       refreshOnStart: false,
       onRefresh: () async {
         controller.forwardChapter();
@@ -397,7 +420,10 @@ class ComicReaderPage extends GetView<ComicReaderController> {
         itemBuilder: (_, i) {
           if (i == controller.detail.value.pageUrls.length - 1 &&
               controller.detail.value.pageUrls[i] == "TC") {
-            return buildViewPoints(shrinkWrap: true);
+            return ConstrainedBox(
+              constraints: BoxConstraints(minHeight: viewportHeight),
+              child: buildViewPoints(shrinkWrap: true),
+            );
           }
           var url = controller.detail.value.pageUrls[i];
           return Container(
@@ -417,27 +443,65 @@ class ComicReaderPage extends GetView<ComicReaderController> {
     );
   }
 
-  Widget buildSilderBar() {
+  Widget buildSilderBar(ColorScheme colorScheme, TextTheme textTheme) {
     return Obx(
       () {
-        var value = controller.currentIndex.value + 1.0;
-        var max = controller.detail.value.pageUrls.length.toDouble();
-        if (value > max) {
-          return const SizedBox(
-            height: 48,
+        var total = controller.detail.value.pageUrls.length;
+        var current = (controller.currentIndex.value + 1).clamp(1, total > 0 ? total : 1);
+        if (total <= 1) {
+          return SizedBox(
+            height: 44,
+            child: Center(
+              child: Text(
+                "$current / ${total > 0 ? total : 1}",
+                style: textTheme.labelMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           );
         }
         return SizedBox(
-          height: 48,
+          height: 44,
           child: Row(
             children: [
+              SizedBox(
+                width: 36,
+                child: Text(
+                  "$current",
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              AppStyle.hGap8,
               Expanded(
-                child: Slider(
-                  value: value,
-                  max: max,
+                child: M3ESlider(
+                  min: 1.0,
+                  max: total.toDouble(),
+                  divisions: total - 1,
+                  value: current.toDouble().clamp(1.0, total.toDouble()),
+                  label: "$current / $total",
                   onChanged: (e) {
-                    controller.jumpToPage((e - 1).toInt());
+                    controller.jumpToPage((e - 1).round().clamp(0, total - 1));
                   },
+                ),
+              ),
+              AppStyle.hGap8,
+              SizedBox(
+                width: 36,
+                child: Text(
+                  "$total",
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ],
@@ -448,80 +512,86 @@ class ComicReaderPage extends GetView<ComicReaderController> {
   }
 
   Widget buildViewPoints({bool shrinkWrap = false}) {
+    final darkTheme = AppStyle.m3eDarkTheme;
+    final colorScheme = darkTheme.colorScheme;
+    final textTheme = darkTheme.textTheme;
     return Obx(
       () => ListView(
         shrinkWrap: shrinkWrap,
         physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-        padding: EdgeInsets.zero,
+        padding: EdgeInsets.fromLTRB(
+          16,
+          shrinkWrap ? 20 : AppStyle.statusBarHeight + 24,
+          16,
+          24 + AppStyle.bottomBarHeight,
+        ),
         children: [
-          ListTile(
-            title: Text("吐槽(${controller.viewPoints.length})"),
-          ),
-          Padding(
-            padding: AppStyle.edgeInsetsH12,
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: controller.viewPoints
-                  .take(10)
-                  .map(
-                    (e) => OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                      ),
-                      onPressed: () {
-                        // controller.likeViewPoint(e);
-                      },
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            e.content,
-                            style: const TextStyle(
-                                fontSize: 14, color: Colors.white),
-                          ),
-                          // const Icon(
-                          //   Remix.thumb_up_line,
-                          //   size: 16,
-                          // ),
-                          // AppStyle.hGap4,
-                          // Obx(
-                          //   () => Text(
-                          //     "${e.num.value}",
-                          //     style: const TextStyle(
-                          //       fontSize: 14,
-                          //     ),
-                          //   ),
-                          // ),
-                        ],
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
           Container(
-            alignment: Alignment.center,
-            width: 100,
-            margin: AppStyle.edgeInsetsA12,
-            child: OutlinedButton(
-              onPressed: () {
-                controller.showComment();
-              },
-              child: const Text("查看更多"),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerLow,
+              borderRadius: AppStyle.radius24,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  "吐槽 (${controller.viewPoints.length})",
+                  style: textTheme.titleMedium?.copyWith(
+                    color: colorScheme.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                AppStyle.vGap12,
+                if (controller.viewPoints.isEmpty)
+                  const M3EEmptyViewPointsWidget()
+                else ...[
+                  SelectionArea(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: controller.viewPoints
+                          .take(10)
+                          .map(
+                            (e) => Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colorScheme.surfaceContainerHigh,
+                                borderRadius: AppStyle.radiusFull,
+                              ),
+                              child: Text(
+                                e.content,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: M3EButton(
+                      style: M3EButtonStyle.tonal,
+                      size: M3EButtonSize.sm,
+                      onPressed: controller.showComment,
+                      child: const Text("查看更多"),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          AppStyle.vGap12,
         ],
       ),
     );
   }
 
-  Widget buildConnectivity() {
+  Widget buildConnectivity(ColorScheme colorScheme, TextTheme textTheme) {
     var connectivityType = controller.connectivityType.value;
     IconData icon = Remix.wifi_line;
     var name = "WiFi";
@@ -564,51 +634,41 @@ class ComicReaderPage extends GetView<ComicReaderController> {
         Icon(
           icon,
           size: 12,
+          color: colorScheme.onSurfaceVariant,
         ),
         AppStyle.hGap4,
         Text(
           name,
-          style: const TextStyle(fontSize: 12, height: 1.0),
+          style: textTheme.labelSmall?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+            height: 1.0,
+          ),
         ),
         AppStyle.hGap8,
       ],
     );
   }
 
-  Widget buildBattery() {
+  Widget buildBattery(ColorScheme colorScheme, TextTheme textTheme) {
     var battery = controller.batteryLevel.value;
-    // IconData icon = Icons.battery_0_bar;
-    // if (battery >= 90) {
-    //   icon = Icons.battery_full;
-    // } else if (battery < 90 && battery >= 80) {
-    //   icon = Icons.battery_6_bar;
-    // } else if (battery < 80 && battery >= 70) {
-    //   icon = Icons.battery_5_bar;
-    // } else if (battery < 70 && battery >= 50) {
-    //   icon = Icons.battery_4_bar;
-    // } else if (battery < 50 && battery >= 30) {
-    //   icon = Icons.battery_3_bar;
-    // } else if (battery < 30 && battery >= 20) {
-    //   icon = Icons.battery_2_bar;
-    // } else if (battery < 20 && battery >= 10) {
-    //   icon = Icons.battery_1_bar;
-    // } else {
-    //   icon = Icons.battery_0_bar;
-    // }
     return Visibility(
       visible: controller.showBattery.value,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Icon(
-          //   icon,
-          //   size: 16,
-          // ),
-          // AppStyle.hGap4,
+          Icon(
+            battery <= 20 ? Remix.battery_low_line : Remix.battery_line,
+            size: 12,
+            color: colorScheme.onSurfaceVariant,
+          ),
+          AppStyle.hGap4,
           Text(
-            "电量 $battery%",
-            style: const TextStyle(fontSize: 12, height: 1.0),
+            "$battery%",
+            style: textTheme.labelSmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              height: 1.0,
+            ),
           ),
           AppStyle.hGap8,
         ],

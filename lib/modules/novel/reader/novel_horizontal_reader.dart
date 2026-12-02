@@ -1,25 +1,37 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:zai_x/app/log.dart';
 import 'package:get/get.dart';
 
 class NovelHorizontalReader extends StatefulWidget {
   final String text;
+  final String chapterTitle;
+  final TextStyle? headerStyle;
   final EdgeInsets? padding;
   final TextStyle style;
   final PageController? controller;
   final bool reverse;
+  final ScrollPhysics? physics;
   final Function(int index, int max)? onPageChanged;
   const NovelHorizontalReader(
     this.text, {
+    this.chapterTitle = "",
+    this.headerStyle,
     required this.style,
     this.controller,
     this.padding,
     this.reverse = false,
+    this.physics,
     this.onPageChanged,
     super.key,
   });
+
+  @visibleForTesting
+  static List<List<String>> splitText(ComputeParameter parameter) =>
+      _NovelHorizontalReaderState.splitText(parameter);
 
   @override
   State<NovelHorizontalReader> createState() => _NovelHorizontalReaderState();
@@ -84,9 +96,12 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
   void didUpdateWidget(covariant NovelHorizontalReader oldWidget) {
     super.didUpdateWidget(oldWidget);
     if ((widget.text != oldWidget.text) ||
+        widget.chapterTitle != oldWidget.chapterTitle ||
+        widget.headerStyle != oldWidget.headerStyle ||
         widget.style != oldWidget.style ||
         widget.padding != oldWidget.padding) {
-      if (widget.text != oldWidget.text) {
+      if (widget.text != oldWidget.text ||
+          widget.chapterTitle != oldWidget.chapterTitle) {
         index = 0;
         setState(() {
           textPages = [];
@@ -94,6 +109,15 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
       }
       resetText();
     }
+  }
+
+  TextStyle _buildTitleStyle(TextStyle base) {
+    final fontSize = (base.fontSize ?? 16).toDouble();
+    return base.copyWith(
+      fontSize: fontSize + 6,
+      fontWeight: FontWeight.w700,
+      height: 1.35,
+    );
   }
 
   /// 分割文本
@@ -111,8 +135,42 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
         fontSize: fontSize.toDouble(), lineHeight: lineHeight);
     Size spaceCharSize = calcFontSize(" ",
         fontSize: fontSize.toDouble(), lineHeight: lineHeight);
+
+    double titleBlockHeight = 0.0;
+    double headerBlockHeight = 0.0;
+    if (widget.chapterTitle.isNotEmpty) {
+      final titlePainter = TextPainter(
+        text: TextSpan(
+          text: widget.chapterTitle,
+          style: _buildTitleStyle(textStyle),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: maxWidth);
+      titleBlockHeight = titlePainter.height + 16.0;
+      titlePainter.dispose();
+
+      final headerPainter = TextPainter(
+        text: TextSpan(
+          text: widget.chapterTitle,
+          style: widget.headerStyle ??
+              TextStyle(fontSize: 12, height: 1.0, color: textStyle.color),
+        ),
+        maxLines: 1,
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: maxWidth);
+      headerBlockHeight = headerPainter.height + 8.0;
+      headerPainter.dispose();
+    }
+
     // 计算可渲染的最大行数
-    int maxLine = (maxHeight / chineseCharSize.height).floor();
+    int firstPageMaxLine = math.max(
+      1,
+      ((maxHeight - titleBlockHeight) / chineseCharSize.height).floor(),
+    );
+    int maxLine = math.max(
+      1,
+      ((maxHeight - headerBlockHeight) / chineseCharSize.height).floor(),
+    );
     // 在新线程中进行分页
 
     var pages = await compute(
@@ -121,6 +179,7 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
         content: text,
         fontSize: fontSize.toDouble(),
         width: maxWidth,
+        firstPageMaxLine: firstPageMaxLine,
         maxLine: maxLine,
         lineHeight: lineHeight,
         chineseWidth: chineseCharSize.width,
@@ -131,6 +190,7 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
     );
     Log.d("耗时:${DateTime.now().millisecondsSinceEpoch - startTime}ms");
     Log.d("页数:${pages.length}");
+    if (!mounted) return;
     widget.onPageChanged?.call(index, pages.length);
     setState(() {
       textPages = pages;
@@ -221,9 +281,12 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
     List<List<String>> pages = [];
     String rowStr = "";
     double rowWidth = 0;
+    int currentMaxLine() =>
+        pages.isEmpty ? parameter.firstPageMaxLine : parameter.maxLine;
+
     for (var item in chars) {
       //是否超出了最大行数
-      if (rows.length >= parameter.maxLine) {
+      if (rows.length >= currentMaxLine()) {
         pages.add(rows);
         rows = [];
       }
@@ -240,11 +303,21 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
         rows.add(rowStr);
         rowStr = "";
         rowWidth = 0;
+        if (rows.length >= currentMaxLine()) {
+          pages.add(rows);
+          rows = [];
+        }
       }
       rowStr += item.text;
       rowWidth += item.width;
     }
-    rows.add(rowStr);
+    if (rows.length >= currentMaxLine()) {
+      pages.add(rows);
+      rows = [];
+    }
+    if (rowStr.isNotEmpty || rows.isEmpty) {
+      rows.add(rowStr);
+    }
     pages.add(rows);
     if (pages.length == 1 &&
         pages.first.length == 1 &&
@@ -288,20 +361,59 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
         : PageView.builder(
             controller: widget.controller,
             reverse: widget.reverse,
+            physics: widget.physics,
             itemCount: textPages.length,
             onPageChanged: (e) {
               index = e;
               widget.onPageChanged?.call(e, textPages.length);
             },
             itemBuilder: (_, i) {
+              final paintBody = CustomPaint(
+                painter: NovelTextPainter(
+                  textPages[i],
+                  style: widget.style,
+                  fontHieght: fontHieght,
+                ),
+              );
+              if (widget.chapterTitle.isEmpty) {
+                return Container(
+                  padding: widget.padding ?? EdgeInsets.zero,
+                  child: paintBody,
+                );
+              }
               return Container(
                 padding: widget.padding ?? EdgeInsets.zero,
-                child: CustomPaint(
-                  painter: NovelTextPainter(
-                    textPages[i],
-                    style: widget.style,
-                    fontHieght: fontHieght,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (i == 0) ...[
+                      Text(
+                        widget.chapterTitle,
+                        style: _buildTitleStyle(widget.style),
+                      ),
+                      const SizedBox(height: 16),
+                    ] else
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          widget.chapterTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: widget.headerStyle ??
+                              TextStyle(
+                                fontSize: 12,
+                                height: 1.0,
+                                color: widget.style.color?.withValues(alpha: .6),
+                              ),
+                        ),
+                      ),
+                    Expanded(
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: paintBody,
+                      ),
+                    ),
+                  ],
                 ),
               );
             },
@@ -386,6 +498,7 @@ class ComputeParameter {
   double width;
   double fontSize;
   double lineHeight;
+  int firstPageMaxLine;
   int maxLine;
   double chineseWidth;
   double englishWidth;
@@ -395,11 +508,12 @@ class ComputeParameter {
     required this.content,
     required this.fontSize,
     required this.width,
+    int? firstPageMaxLine,
     required this.maxLine,
     required this.lineHeight,
     required this.chineseWidth,
     required this.englishWidth,
     required this.symbolWidth,
     required this.spaceWidth,
-  });
+  }) : firstPageMaxLine = firstPageMaxLine ?? maxLine;
 }
