@@ -49,6 +49,15 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
   EdgeInsets padding = EdgeInsets.zero;
 
   int index = 0;
+  int _layoutVersion = 0;
+
+  bool _hasLayoutStyleChanged(TextStyle a, TextStyle b) {
+    return a.fontFamily != b.fontFamily ||
+        a.fontSize != b.fontSize ||
+        a.height != b.height ||
+        a.fontWeight != b.fontWeight ||
+        a.letterSpacing != b.letterSpacing;
+  }
 
   @override
   void initState() {
@@ -95,18 +104,26 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
   @override
   void didUpdateWidget(covariant NovelHorizontalReader oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if ((widget.text != oldWidget.text) ||
-        widget.chapterTitle != oldWidget.chapterTitle ||
-        widget.headerStyle != oldWidget.headerStyle ||
-        widget.style != oldWidget.style ||
-        widget.padding != oldWidget.padding) {
-      if (widget.text != oldWidget.text ||
-          widget.chapterTitle != oldWidget.chapterTitle) {
-        index = 0;
-        setState(() {
-          textPages = [];
-        });
-      }
+    final textChanged = widget.text != oldWidget.text;
+    final titleChanged = widget.chapterTitle != oldWidget.chapterTitle;
+    final paddingChanged = widget.padding != oldWidget.padding;
+    final styleLayoutChanged =
+        _hasLayoutStyleChanged(widget.style, oldWidget.style);
+    final headerLayoutChanged =
+        widget.headerStyle?.fontSize != oldWidget.headerStyle?.fontSize ||
+            widget.headerStyle?.height != oldWidget.headerStyle?.height;
+
+    if (textChanged || titleChanged) {
+      index = 0;
+      setState(() {
+        textPages = [];
+      });
+    }
+    if (textChanged ||
+        titleChanged ||
+        paddingChanged ||
+        styleLayoutChanged ||
+        headerLayoutChanged) {
       resetText();
     }
   }
@@ -122,19 +139,29 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
 
   /// 分割文本
   Future initText() async {
+    final layoutVersion = ++_layoutVersion;
     var startTime = DateTime.now().millisecondsSinceEpoch;
     var fontSize = (textStyle.fontSize ?? 16).toDouble();
     var lineHeight = textStyle.height ?? 1.5;
+    final fontFamily = textStyle.fontFamily;
     // 计算出出各个类型的大小
     Size chineseCharSize = calcFontSize("中",
-        fontSize: fontSize.toDouble(), lineHeight: lineHeight);
+        fontFamily: fontFamily,
+        fontSize: fontSize.toDouble(),
+        lineHeight: lineHeight);
     fontHieght = chineseCharSize.height;
     Size englishCharSize = calcFontSize("z",
-        fontSize: fontSize.toDouble(), lineHeight: lineHeight);
+        fontFamily: fontFamily,
+        fontSize: fontSize.toDouble(),
+        lineHeight: lineHeight);
     Size symbolCharSize = calcFontSize(",",
-        fontSize: fontSize.toDouble(), lineHeight: lineHeight);
+        fontFamily: fontFamily,
+        fontSize: fontSize.toDouble(),
+        lineHeight: lineHeight);
     Size spaceCharSize = calcFontSize(" ",
-        fontSize: fontSize.toDouble(), lineHeight: lineHeight);
+        fontFamily: fontFamily,
+        fontSize: fontSize.toDouble(),
+        lineHeight: lineHeight);
 
     double titleBlockHeight = 0.0;
     double headerBlockHeight = 0.0;
@@ -190,11 +217,21 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
     );
     Log.d("耗时:${DateTime.now().millisecondsSinceEpoch - startTime}ms");
     Log.d("页数:${pages.length}");
-    if (!mounted) return;
+    if (!mounted || layoutVersion != _layoutVersion) return;
+    final clampedIndex = pages.isEmpty ? 0 : index.clamp(0, pages.length - 1);
+    final indexChanged = clampedIndex != index;
+    index = clampedIndex;
     widget.onPageChanged?.call(index, pages.length);
     setState(() {
       textPages = pages;
     });
+    if (indexChanged && (widget.controller?.hasClients ?? false)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && (widget.controller?.hasClients ?? false)) {
+          widget.controller!.jumpToPage(index);
+        }
+      });
+    }
   }
 
   /// 文本处理、分页
@@ -330,6 +367,7 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
   /// 计算文字大小
   Size calcFontSize(
     String text, {
+    String? fontFamily,
     required double fontSize,
     required double lineHeight,
   }) {
@@ -337,6 +375,7 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamily: fontFamily,
           fontSize: fontSize,
           height: lineHeight,
           locale: PlatformDispatcher.instance.locale,
@@ -346,7 +385,9 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
       maxLines: 1,
     );
     textPainter.layout(maxWidth: 200);
-    return textPainter.size;
+    final size = textPainter.size;
+    textPainter.dispose();
+    return size;
   }
 
   @override
@@ -369,6 +410,7 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
             },
             itemBuilder: (_, i) {
               final paintBody = CustomPaint(
+                isComplex: true,
                 painter: NovelTextPainter(
                   textPages[i],
                   style: widget.style,
@@ -376,44 +418,49 @@ class _NovelHorizontalReaderState extends State<NovelHorizontalReader>
                 ),
               );
               if (widget.chapterTitle.isEmpty) {
-                return Container(
-                  padding: widget.padding ?? EdgeInsets.zero,
-                  child: paintBody,
+                return RepaintBoundary(
+                  child: Container(
+                    padding: widget.padding ?? EdgeInsets.zero,
+                    child: paintBody,
+                  ),
                 );
               }
-              return Container(
-                padding: widget.padding ?? EdgeInsets.zero,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (i == 0) ...[
-                      Text(
-                        widget.chapterTitle,
-                        style: _buildTitleStyle(widget.style),
-                      ),
-                      const SizedBox(height: 16),
-                    ] else
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
+              return RepaintBoundary(
+                child: Container(
+                  padding: widget.padding ?? EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (i == 0) ...[
+                        Text(
                           widget.chapterTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: widget.headerStyle ??
-                              TextStyle(
-                                fontSize: 12,
-                                height: 1.0,
-                                color: widget.style.color?.withValues(alpha: .6),
-                              ),
+                          style: _buildTitleStyle(widget.style),
+                        ),
+                        const SizedBox(height: 16),
+                      ] else
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            widget.chapterTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: widget.headerStyle ??
+                                TextStyle(
+                                  fontSize: 12,
+                                  height: 1.0,
+                                  color:
+                                      widget.style.color?.withValues(alpha: .6),
+                                ),
+                          ),
+                        ),
+                      Expanded(
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: paintBody,
                         ),
                       ),
-                    Expanded(
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: paintBody,
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             },
@@ -451,6 +498,7 @@ class NovelTextPainter extends CustomPainter {
 
       final offset = Offset(0, i * fontHieght);
       textPainter.paint(canvas, offset);
+      textPainter.dispose();
 
       i++;
     }

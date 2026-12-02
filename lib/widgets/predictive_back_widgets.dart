@@ -1,7 +1,9 @@
+import 'dart:ui' as ui show Image;
 import 'dart:ui' show clampDouble, lerpDouble;
 
 import 'package:flutter/material.dart' as legacy
     show PageTransitionsBuilder;
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
@@ -162,6 +164,8 @@ class _GuardedPredictiveBackPageTransition extends StatefulWidget {
 class _GuardedPredictiveBackPageTransitionState
     extends State<_GuardedPredictiveBackPageTransition>
     with WidgetsBindingObserver {
+  final GlobalKey _boundaryKey = GlobalKey();
+  ui.Image? _snapshotImage;
   bool _isGestureOwner = false;
   PredictiveBackEvent? _startEvent;
   PredictiveBackEvent? _currentEvent;
@@ -185,13 +189,68 @@ class _GuardedPredictiveBackPageTransitionState
   @override
   void initState() {
     super.initState();
+    widget.animation.addStatusListener(_handleAnimationStatusChanged);
     WidgetsBinding.instance.addObserver(this);
   }
 
   @override
+  void didUpdateWidget(
+      covariant _GuardedPredictiveBackPageTransition oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation) {
+      oldWidget.animation.removeStatusListener(_handleAnimationStatusChanged);
+      widget.animation.addStatusListener(_handleAnimationStatusChanged);
+    }
+  }
+
+  @override
   void dispose() {
+    widget.animation.removeStatusListener(_handleAnimationStatusChanged);
+    _snapshotImage?.dispose();
+    _snapshotImage = null;
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _captureSnapshot() {
+    final renderObject = _boundaryKey.currentContext?.findRenderObject();
+    if (renderObject is! RenderRepaintBoundary ||
+        renderObject.debugNeedsPaint ||
+        !renderObject.hasSize ||
+        renderObject.size.isEmpty) {
+      return;
+    }
+    try {
+      final dpr = View.of(context).devicePixelRatio.clamp(1.0, 3.0);
+      final image = renderObject.toImageSync(pixelRatio: dpr);
+      _snapshotImage?.dispose();
+      _snapshotImage = image;
+    } catch (_) {
+      // Fallback to live child if snapshot capture is unavailable (e.g. in tests).
+    }
+  }
+
+  void _clearSnapshot({bool notify = true}) {
+    final hadState = _snapshotImage != null ||
+        _startEvent != null ||
+        _currentEvent != null ||
+        _isCommitted;
+    _snapshotImage?.dispose();
+    _snapshotImage = null;
+    _startEvent = null;
+    _currentEvent = null;
+    _isCommitted = false;
+    if (notify && hadState && mounted) {
+      setState(() {});
+    }
+  }
+
+  void _handleAnimationStatusChanged(AnimationStatus status) {
+    if (status == AnimationStatus.completed &&
+        !widget.route.popGestureInProgress &&
+        !_isCommitted) {
+      _clearSnapshot();
+    }
   }
 
   bool get _isSubNavigatorRoute {
@@ -239,6 +298,7 @@ class _GuardedPredictiveBackPageTransitionState
     if (backEvent.isButtonEvent || !_canHandlePredictiveBack) {
       return false;
     }
+    _captureSnapshot();
     _isGestureOwner = true;
     _isCommitted = false;
     widget.route.handleStartBackGesture(progress: 1.0 - backEvent.progress);
@@ -266,6 +326,10 @@ class _GuardedPredictiveBackPageTransitionState
     _isGestureOwner = false;
     _isCommitted = false;
     widget.route.handleCancelBackGesture();
+    if (!widget.route.popGestureInProgress &&
+        widget.animation.status == AnimationStatus.completed) {
+      _clearSnapshot();
+    }
   }
 
   @override
@@ -294,67 +358,99 @@ class _GuardedPredictiveBackPageTransitionState
     return AnimatedBuilder(
       animation: widget.animation,
       builder: (context, child) {
+        final double opacity;
+        final double dx;
+        final double dy;
+        final double scale;
+        final double radius;
+
         if (_isCommitted) {
           // Flutter's TransitionRoute._handleDragEnd keeps popGestureInProgress == true
           // and reverses animation from 1.0 -> 0.0 after commit; evaluate _isCommitted first
           // so the exit continues seamlessly from the snapshot instead of jumping back to 1.0.
           final rawT = (1.0 - widget.animation.value).clamp(0.0, 1.0);
           final curvedT = Curves.easeOutCubic.transform(rawT);
-          final scale =
-              lerpDouble(_commitScale, _commitScale - 0.08, curvedT) ??
-                  _commitScale;
+          scale = lerpDouble(_commitScale, _commitScale - 0.08, curvedT) ??
+              _commitScale;
           final targetDx = _commitDx +
               (_commitRightEdge ? -size.width * 0.16 : size.width * 0.16);
-          final dx = lerpDouble(_commitDx, targetDx, curvedT) ?? _commitDx;
-          final radius =
-              lerpDouble(_commitRadius, 36.0, curvedT) ?? _commitRadius;
-          final opacity =
+          dx = lerpDouble(_commitDx, targetDx, curvedT) ?? _commitDx;
+          dy = _commitDy;
+          radius = lerpDouble(_commitRadius, 36.0, curvedT) ?? _commitRadius;
+          opacity =
               (1.0 - Curves.easeInOutCubic.transform(rawT)).clamp(0.0, 1.0);
-          return Opacity(
-            opacity: opacity,
-            child: Transform.translate(
-              offset: Offset(dx, _commitDy),
-              child: Transform.scale(
-                scale: scale,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(radius),
-                  child: child,
-                ),
-              ),
-            ),
-          );
-        }
-
-        if (widget.route.popGestureInProgress) {
+        } else if (widget.route.popGestureInProgress) {
           final metrics = _computePreviewMetrics(
             size,
             1.0 - widget.animation.value,
           );
-          return Transform.translate(
-            offset: Offset(metrics.dx, metrics.dy),
-            child: Transform.scale(
-              scale: metrics.scale,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(metrics.radius),
-                child: child,
-              ),
-            ),
-          );
+          opacity = 1.0;
+          dx = metrics.dx;
+          dy = metrics.dy;
+          scale = metrics.scale;
+          radius = metrics.radius;
+        } else {
+          // 手动点击返回或普通跳转：仅对当前栈顶路由做叠加右滑+淡入淡出，保持底层上页始终可见
+          final animVal = widget.animation.value;
+          if (animVal >= 1.0) {
+            opacity = 1.0;
+            dx = 0.0;
+            dy = 0.0;
+            scale = 1.0;
+            radius = 0.0;
+          } else {
+            opacity = _fadeTween.transform(animVal).clamp(0.0, 1.0);
+            dx = _slideTween.transform(animVal).dx * size.width;
+            dy = 0.0;
+            scale = 1.0;
+            radius = 0.0;
+          }
         }
 
-        // 手动点击返回或普通跳转：仅对当前栈顶路由做叠加右滑+淡入淡出，保持底层上页始终可见
-        final animVal = widget.animation.value;
-        if (animVal >= 1.0) {
-          _isCommitted = false;
-          _startEvent = null;
-          _currentEvent = null;
-          return child!;
-        }
-        return FadeTransition(
-          opacity: _fadeTween.animate(widget.animation),
-          child: SlideTransition(
-            position: _slideTween.animate(widget.animation),
-            child: child,
+        final showSnapshot = _snapshotImage != null &&
+            (_isCommitted ||
+                widget.route.popGestureInProgress ||
+                widget.animation.value < 1.0);
+
+        // 始终维持相同的外层包装结构，避免手势开始/取消/提交时重挂载 child 导致阅读器重新分页
+        return Opacity(
+          opacity: opacity,
+          child: Transform.translate(
+            offset: Offset(dx, dy),
+            child: Transform.scale(
+              scale: scale,
+              child: ClipRRect(
+                borderRadius: radius > 0.0
+                    ? BorderRadius.circular(radius)
+                    : BorderRadius.zero,
+                clipBehavior: radius > 0.0 ? Clip.antiAlias : Clip.none,
+                child: Stack(
+                  fit: StackFit.passthrough,
+                  children: [
+                    Visibility(
+                      visible: !showSnapshot,
+                      maintainState: true,
+                      maintainAnimation: true,
+                      maintainSize: true,
+                      child: RepaintBoundary(
+                        key: _boundaryKey,
+                        child: child!,
+                      ),
+                    ),
+                    if (showSnapshot)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: RawImage(
+                            image: _snapshotImage,
+                            fit: BoxFit.fill,
+                            filterQuality: FilterQuality.medium,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ),
         );
       },

@@ -291,28 +291,30 @@ class NovelReaderPage extends GetView<NovelReaderController> {
       onLoad: () async {
         controller.nextChapter();
       },
-      childBuilder: (context, physics) => NovelHorizontalReader(
-        controller.content.value,
-        chapterTitle: _currentChapterName,
-        headerStyle: _statusTextStyle(),
-        controller: controller.pageController,
-        reverse: controller.direction.value == ReaderDirection.kRightToLeft,
-        physics: physics,
-        style: TextStyle(
-          fontFamily: controller.settings.novelReaderFontFamily,
-          fontSize: controller.settings.novelReaderFontSize.value.toDouble(),
-          height: controller.settings.novelReaderLineSpacing.value,
-          color: AppColor
-              .novelThemes[controller.settings.novelReaderTheme.value]!.last,
+      childBuilder: (context, physics) => Obx(
+        () => NovelHorizontalReader(
+          controller.content.value,
+          chapterTitle: _currentChapterName,
+          headerStyle: _statusTextStyle(),
+          controller: controller.pageController,
+          reverse: controller.direction.value == ReaderDirection.kRightToLeft,
+          physics: physics,
+          style: TextStyle(
+            fontFamily: controller.settings.novelReaderFontFamily,
+            fontSize: controller.settings.novelReaderFontSize.value.toDouble(),
+            height: controller.settings.novelReaderLineSpacing.value,
+            color: AppColor
+                .novelThemes[controller.settings.novelReaderTheme.value]!.last,
+          ),
+          padding: AppStyle.edgeInsetsA12.copyWith(
+            top: AppStyle.statusBarHeight + 12,
+            bottom: (controller.settings.novelReaderShowStatus.value ? 24 : 12),
+          ),
+          onPageChanged: (i, m) {
+            controller.currentIndex.value = i;
+            controller.maxPage.value = m;
+          },
         ),
-        padding: AppStyle.edgeInsetsA12.copyWith(
-          top: AppStyle.statusBarHeight + 12,
-          bottom: (controller.settings.novelReaderShowStatus.value ? 24 : 12),
-        ),
-        onPageChanged: (i, m) {
-          controller.currentIndex.value = i;
-          controller.maxPage.value = m;
-        },
       ),
     );
   }

@@ -1063,5 +1063,179 @@ void main() {
       expect(btnRectAfter.bottom, lessThanOrEqualTo(914 - 300));
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+        'EasyRefresh.builder + Obx updates NovelHorizontalReader style reactively without remounting',
+        (tester) async {
+      final fontSize = 16.obs;
+      final lineSpacing = 1.5.obs;
+      final fontFamily = RxnString('FontA');
+      final longBody = List.generate(30, (i) => '用于测试字号行距与字体切换立即生效的正文第$i段内容。').join('\n');
+
+      await tester.pumpWidget(
+        wrapWithTheme(
+          EasyRefresh.builder(
+            header: const M3ERefreshHeader(triggerOffset: 80),
+            footer: const M3EReaderFooter(triggerOffset: 80),
+            refreshOnStart: false,
+            onRefresh: () async {},
+            onLoad: () async {},
+            childBuilder: (context, physics) => Obx(
+              () => NovelHorizontalReader(
+                longBody,
+                chapterTitle: '测试章节',
+                physics: physics,
+                style: TextStyle(
+                  fontFamily: fontFamily.value,
+                  fontSize: fontSize.value.toDouble(),
+                  height: lineSpacing.value,
+                ),
+                padding: const EdgeInsets.all(16),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+      });
+      await tester.pumpAndSettle();
+
+      final initialState = tester.state(find.byType(NovelHorizontalReader));
+      var readerWidget =
+          tester.widget<NovelHorizontalReader>(find.byType(NovelHorizontalReader));
+      expect(readerWidget.style.fontSize, 16.0);
+      expect(readerWidget.style.height, 1.5);
+      expect(readerWidget.style.fontFamily, 'FontA');
+
+      fontSize.value = 24;
+      lineSpacing.value = 2.2;
+      fontFamily.value = 'FontB';
+      await tester.pump();
+      await tester.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+      });
+      await tester.pumpAndSettle();
+
+      final updatedState = tester.state(find.byType(NovelHorizontalReader));
+      readerWidget =
+          tester.widget<NovelHorizontalReader>(find.byType(NovelHorizontalReader));
+      expect(identical(updatedState, initialState), isTrue);
+      expect(readerWidget.style.fontSize, 24.0);
+      expect(readerWidget.style.height, 2.2);
+      expect(readerWidget.style.fontFamily, 'FontB');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'M3EPredictiveBackPageTransitionsBuilder preserves child state across cancel and commit gestures',
+        (tester) async {
+      var initCount = 0;
+
+      Future<void> pumpRouteAndVerify() async {
+        initCount = 0;
+        await tester.pumpWidget(
+          GetMaterialApp(
+            theme: M3EThemeBuilder.buildLegacyTheme(brightness: Brightness.light),
+            customTransition: M3EGetCustomTransition(),
+            onGenerateRoute: (settings) => M3EGetPageRoute(
+              settings: settings,
+              page: () => const Scaffold(body: Text('Root Route')),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        Get.to(
+          () => _InitCounterSpy(onInit: () => initCount++),
+          transition: null,
+        );
+        await tester.pumpAndSettle();
+        expect(initCount, 1);
+      }
+
+      // Case 1: start -> progress -> cancel -> idle
+      await pumpRouteAndVerify();
+      final binding = tester.binding;
+      Future<void> sendBackGesture(String method, [dynamic arguments]) async {
+        await binding.defaultBinaryMessenger.handlePlatformMessage(
+          SystemChannels.backGesture.name,
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall(method, arguments),
+          ),
+          (_) {},
+        );
+      }
+
+      await sendBackGesture('startBackGesture', <String, dynamic>{
+        'touchOffset': <double>[10.0, 200.0],
+        'progress': 0.0,
+        'swipeEdge': 0,
+      });
+      await tester.pump();
+      expect(initCount, 1);
+
+      await sendBackGesture('updateBackGestureProgress', <String, dynamic>{
+        'touchOffset': <double>[80.0, 210.0],
+        'progress': 0.35,
+        'swipeEdge': 0,
+      });
+      await tester.pump();
+      expect(initCount, 1);
+
+      await sendBackGesture('cancelBackGesture');
+      await tester.pumpAndSettle();
+      expect(find.byType(_InitCounterSpy), findsOneWidget);
+      expect(initCount, 1);
+
+      // Case 2: start -> progress -> commit -> popped
+      await sendBackGesture('startBackGesture', <String, dynamic>{
+        'touchOffset': <double>[10.0, 200.0],
+        'progress': 0.0,
+        'swipeEdge': 0,
+      });
+      await tester.pump();
+
+      await sendBackGesture('updateBackGestureProgress', <String, dynamic>{
+        'touchOffset': <double>[140.0, 210.0],
+        'progress': 0.55,
+        'swipeEdge': 0,
+      });
+      await tester.pump();
+      expect(initCount, 1);
+
+      await sendBackGesture('commitBackGesture');
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(initCount, 1);
+
+      await tester.pumpAndSettle();
+      expect(find.text('Root Route'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
+}
+
+class _InitCounterSpy extends StatefulWidget {
+  final VoidCallback onInit;
+  const _InitCounterSpy({required this.onInit});
+
+  @override
+  State<_InitCounterSpy> createState() => _InitCounterSpyState();
+}
+
+class _InitCounterSpyState extends State<_InitCounterSpy> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onInit();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(child: Text('Spy Route')),
+    );
+  }
 }
