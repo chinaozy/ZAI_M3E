@@ -1,8 +1,8 @@
-import 'package:zai_x/app/app_constant.dart';
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/models/comic/author_model.dart';
-import 'package:zai_x/requests/comic_request.dart';
-import 'package:zai_x/services/user_service.dart';
+import 'package:zai_m3e/app/app_constant.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/models/comic/author_model.dart';
+import 'package:zai_m3e/requests/comic_request.dart';
+import 'package:zai_m3e/services/user_service.dart';
 import 'package:get/get.dart';
 
 class ComicAuthorDetailController

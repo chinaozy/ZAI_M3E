@@ -1,7 +1,7 @@
-import 'package:zai_x/app/app_constant.dart';
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/models/user/user_center_model.dart';
-import 'package:zai_x/requests/user_request.dart';
+import 'package:zai_m3e/app/app_constant.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/models/user/user_center_model.dart';
+import 'package:zai_m3e/requests/user_request.dart';
 import 'package:get/get.dart';
 
 class UserCenterController extends BasePageController<UserCenterCommentItem> {

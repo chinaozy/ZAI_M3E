@@ -6,11 +6,11 @@ import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/modules/news/detail/news_detail_controller.dart';
-import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/status/app_error_widget.dart';
-import 'package:zai_x/widgets/status/app_loadding_widget.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/modules/news/detail/news_detail_controller.dart';
+import 'package:zai_m3e/widgets/net_image.dart';
+import 'package:zai_m3e/widgets/status/app_error_widget.dart';
+import 'package:zai_m3e/widgets/status/app_loadding_widget.dart';
 
 class NewsDetailPage extends StatelessWidget {
   final String newsUrl;

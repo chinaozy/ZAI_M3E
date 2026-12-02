@@ -1,9 +1,9 @@
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/models/news/news_banner_model.dart';
-import 'package:zai_x/models/news/news_list_item_model.dart';
-import 'package:zai_x/models/news/news_tag_model.dart';
-import 'package:zai_x/requests/news_request.dart';
-import 'package:zai_x/routes/app_navigator.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/models/news/news_banner_model.dart';
+import 'package:zai_m3e/models/news/news_list_item_model.dart';
+import 'package:zai_m3e/models/news/news_tag_model.dart';
+import 'package:zai_m3e/requests/news_request.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 

@@ -1,17 +1,17 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_constant.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/app/utils.dart';
-import 'package:zai_x/models/comic/update_item_model.dart';
-import 'package:zai_x/modules/comic/home/latest/comic_latest_controller.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/services/user_service.dart';
-import 'package:zai_x/widgets/keep_alive_wrapper.dart';
-import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/page_list_view.dart';
-import 'package:zai_x/widgets/shadow_card.dart';
+import 'package:zai_m3e/app/app_constant.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/utils.dart';
+import 'package:zai_m3e/models/comic/update_item_model.dart';
+import 'package:zai_m3e/modules/comic/home/latest/comic_latest_controller.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/services/user_service.dart';
+import 'package:zai_m3e/widgets/keep_alive_wrapper.dart';
+import 'package:zai_m3e/widgets/net_image.dart';
+import 'package:zai_m3e/widgets/page_list_view.dart';
+import 'package:zai_m3e/widgets/shadow_card.dart';
 
 class ComicLatestView extends StatelessWidget {
   final ComicLatestController controller;

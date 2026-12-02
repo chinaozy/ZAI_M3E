@@ -3,8 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart' as mui;
-import 'package:zai_x/app/m3e_theme.dart';
-import 'package:zai_x/services/app_settings_service.dart';
+import 'package:zai_m3e/app/m3e_theme.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
 
 class AppStyle {
   static Color get _seedColor => Get.isRegistered<AppSettingsService>()

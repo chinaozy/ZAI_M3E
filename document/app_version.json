@@ -1,7 +1,7 @@
 {
-    "version": "1.0.7-test",
-    "version_num": 10006,
-    "version_desc": "1. 修复漫画下载失败",
-    "prerelease":true,
-    "download_url": "https://github.com/xiaoyaocz/flutter_dmzj/releases"
+    "version": "2.0.0",
+    "version_num": 20000,
+    "version_desc": "1. 全面升级 Material 3 Expressive (M3E) 风格界面与交互体验\n2. 优化漫画与轻小说阅读器交互、全屏体验与章节切换\n3. 新增深链解析、预测性返回与原生状态栏控制\n4. 应用更名为 ZAI-M3E 并更新包名",
+    "prerelease": false,
+    "download_url": "https://github.com/chinaozy/ZAI_M3E/releases"
 }

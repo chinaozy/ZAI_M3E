@@ -6,8 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/services/app_settings_service.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
 
 /// M3E 预测性返回页面转场（`material_ui`）：
 /// - 预测性返回手势触发时，若当前是嵌套子路由且顶层 Root Navigator 有遮罩页/阅读器/弹窗或侧抽屉打开，

@@ -2,12 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/main.dart' as app;
-import 'package:zai_x/modules/user/subscribe/user_subscribe_pgae.dart';
-import 'package:zai_x/modules/user/user_home_page.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/services/app_settings_service.dart';
-import 'package:zai_x/services/user_service.dart';
+import 'package:zai_m3e/main.dart' as app;
+import 'package:zai_m3e/modules/user/subscribe/user_subscribe_pgae.dart';
+import 'package:zai_m3e/modules/user/user_home_page.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
+import 'package:zai_m3e/services/user_service.dart';
 
 Future<void> pumpUntilFound(
   WidgetTester tester,

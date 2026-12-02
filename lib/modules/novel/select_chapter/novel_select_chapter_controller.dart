@@ -1,9 +1,9 @@
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/models/novel/novel_detail_model.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/models/novel/novel_detail_model.dart';
 
-import 'package:zai_x/requests/novel_request.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/services/novel_download_service.dart';
+import 'package:zai_m3e/requests/novel_request.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/services/novel_download_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 

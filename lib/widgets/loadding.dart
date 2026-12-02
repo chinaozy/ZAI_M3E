@@ -1,6 +1,6 @@
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_style.dart';
+import 'package:zai_m3e/app/app_style.dart';
 
 class LoaddingWidget extends StatelessWidget {
   const LoaddingWidget({super.key});

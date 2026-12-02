@@ -1,5 +1,5 @@
-display_name: ZAI-X
-package_name: zai_x
+display_name: ZAI-M3E
+package_name: zai_m3e
 maintainer:
   name: xiaoyaocz
   email: xiaoyaocz@52uwp.com
@@ -11,9 +11,9 @@ icon: assets/images/logo.png
 
 keywords:
   - 再漫画
-  - ZAI-X
+  - ZAI-M3E
 
-generic_name: ZAI-X
+generic_name: ZAI-M3E
 
 categories:
   - Media

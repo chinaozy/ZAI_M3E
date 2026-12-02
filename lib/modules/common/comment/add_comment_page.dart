@@ -1,9 +1,9 @@
 import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/models/comment/comment_item.dart';
-import 'package:zai_x/modules/common/comment/add_comment_controller.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/models/comment/comment_item.dart';
+import 'package:zai_m3e/modules/common/comment/add_comment_controller.dart';
 
 class AddCommentPage extends StatelessWidget {
   final int type;

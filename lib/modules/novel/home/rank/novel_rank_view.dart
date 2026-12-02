@@ -2,17 +2,17 @@ import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_constant.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/models/novel/rank_model.dart';
-import 'package:zai_x/modules/novel/home/rank/novel_rank_controller.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/services/user_service.dart';
-import 'package:zai_x/widgets/keep_alive_wrapper.dart';
-import 'package:zai_x/widgets/m3e_menu_utils.dart';
-import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/page_list_view.dart';
-import 'package:zai_x/widgets/shadow_card.dart';
+import 'package:zai_m3e/app/app_constant.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/models/novel/rank_model.dart';
+import 'package:zai_m3e/modules/novel/home/rank/novel_rank_controller.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/services/user_service.dart';
+import 'package:zai_m3e/widgets/keep_alive_wrapper.dart';
+import 'package:zai_m3e/widgets/m3e_menu_utils.dart';
+import 'package:zai_m3e/widgets/net_image.dart';
+import 'package:zai_m3e/widgets/page_list_view.dart';
+import 'package:zai_m3e/widgets/shadow_card.dart';
 
 class NovelRankView extends StatelessWidget {
   final NovelRankController controller;

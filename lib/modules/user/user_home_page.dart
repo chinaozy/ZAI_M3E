@@ -4,16 +4,16 @@ import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:url_launcher/url_launcher_string.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/app/dialog_utils.dart';
-import 'package:zai_x/app/m3e_theme.dart';
-import 'package:zai_x/modules/user/user_home_controller.dart';
-import 'package:zai_x/services/app_settings_service.dart';
-import 'package:zai_x/services/comic_download_service.dart';
-import 'package:zai_x/services/novel_download_service.dart';
-import 'package:zai_x/services/user_service.dart';
-import 'package:zai_x/widgets/shadow_card.dart';
-import 'package:zai_x/widgets/user_photo.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/dialog_utils.dart';
+import 'package:zai_m3e/app/m3e_theme.dart';
+import 'package:zai_m3e/modules/user/user_home_controller.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
+import 'package:zai_m3e/services/comic_download_service.dart';
+import 'package:zai_m3e/services/novel_download_service.dart';
+import 'package:zai_m3e/services/user_service.dart';
+import 'package:zai_m3e/widgets/shadow_card.dart';
+import 'package:zai_m3e/widgets/user_photo.dart';
 
 class UserHomePage extends GetView<UserHomeController> {
   const UserHomePage({super.key});

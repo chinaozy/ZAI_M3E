@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/app/dialog_utils.dart';
-import 'package:zai_x/app/log.dart';
-import 'package:zai_x/models/novel/search_model.dart';
-import 'package:zai_x/requests/novel_request.dart';
-import 'package:zai_x/services/local_storage_service.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/app/dialog_utils.dart';
+import 'package:zai_m3e/app/log.dart';
+import 'package:zai_m3e/models/novel/search_model.dart';
+import 'package:zai_m3e/requests/novel_request.dart';
+import 'package:zai_m3e/services/local_storage_service.dart';
 import 'package:get/get.dart';
 
 class NovelSearchController extends BasePageController<NovelSearchModel> {

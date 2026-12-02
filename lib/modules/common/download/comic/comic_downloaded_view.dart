@@ -1,11 +1,11 @@
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/routes/app_navigator.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
 
-import 'package:zai_x/services/comic_download_service.dart';
-import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/status/app_empty_widget.dart';
+import 'package:zai_m3e/services/comic_download_service.dart';
+import 'package:zai_m3e/widgets/net_image.dart';
+import 'package:zai_m3e/widgets/status/app_empty_widget.dart';
 import 'package:get/get.dart';
 
 class ComicDownloadedView extends StatelessWidget {

@@ -1,8 +1,8 @@
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/modules/common/comment/comment_list_view.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/widgets/m3e_pill_tab_bar.dart';
+import 'package:zai_m3e/modules/common/comment/comment_list_view.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/widgets/m3e_pill_tab_bar.dart';
 
 class CommentPage extends StatelessWidget {
   final int objId;

@@ -8,8 +8,8 @@ import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_view/photo_view_gallery.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/app/utils.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/utils.dart';
 
 /// 桌面端也允许用鼠标拖动滚动（PageView 默认不支持鼠标拖拽）
 class _MouseScrollBehavior extends MaterialScrollBehavior {

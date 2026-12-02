@@ -1,8 +1,8 @@
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/models/comic/detail_info.dart';
-import 'package:zai_x/requests/comic_request.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/services/comic_download_service.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/models/comic/detail_info.dart';
+import 'package:zai_m3e/requests/comic_request.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/services/comic_download_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 

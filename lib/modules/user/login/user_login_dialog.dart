@@ -1,8 +1,8 @@
 import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/modules/user/login/user_login_controller.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/modules/user/login/user_login_controller.dart';
 
 class UserLoginDialog extends StatelessWidget {
   final UserLoginController controller = Get.put(UserLoginController());

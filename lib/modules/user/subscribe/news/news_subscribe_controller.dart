@@ -1,6 +1,6 @@
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/models/user/subscribe_news_model.dart';
-import 'package:zai_x/requests/user_request.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/models/user/subscribe_news_model.dart';
+import 'package:zai_m3e/requests/user_request.dart';
 
 class NewsSubscribeController
     extends BasePageController<UserSubscribeNewsModel> {

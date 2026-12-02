@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_constant.dart';
+import 'package:zai_m3e/app/app_constant.dart';
 
 class EmptyPage extends StatelessWidget {
   const EmptyPage({super.key});

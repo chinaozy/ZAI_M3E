@@ -2,10 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
-import 'package:zai_x/app/log.dart';
-import 'package:zai_x/requests/comic_request.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/routes/deep_link_resolver.dart';
+import 'package:zai_m3e/app/log.dart';
+import 'package:zai_m3e/requests/comic_request.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/routes/deep_link_resolver.dart';
 
 /// 处理来自系统 `m.zaimanhua.com` 分享链接的深度链接跳转服务
 class DeepLinkService {

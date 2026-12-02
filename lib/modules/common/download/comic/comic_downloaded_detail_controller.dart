@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:zai_x/app/event_bus.dart';
-import 'package:zai_x/models/comic/detail_info.dart';
-import 'package:zai_x/models/db/comic_history.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/services/comic_download_service.dart';
-import 'package:zai_x/services/db_service.dart';
+import 'package:zai_m3e/app/event_bus.dart';
+import 'package:zai_m3e/models/comic/detail_info.dart';
+import 'package:zai_m3e/models/db/comic_history.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/services/comic_download_service.dart';
+import 'package:zai_m3e/services/db_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 

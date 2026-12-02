@@ -1,13 +1,13 @@
 import 'dart:async';
 
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/app/log.dart';
-import 'package:zai_x/models/comic/recommend_model.dart';
-import 'package:zai_x/modules/comic/home/comic_home_controller.dart';
-import 'package:zai_x/modules/index/index_controller.dart';
-import 'package:zai_x/requests/comic_request.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/services/user_service.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/app/log.dart';
+import 'package:zai_m3e/models/comic/recommend_model.dart';
+import 'package:zai_m3e/modules/comic/home/comic_home_controller.dart';
+import 'package:zai_m3e/modules/index/index_controller.dart';
+import 'package:zai_m3e/requests/comic_request.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/services/user_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher_string.dart';

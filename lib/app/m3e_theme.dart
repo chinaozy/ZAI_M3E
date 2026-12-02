@@ -16,7 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_ui/material_ui.dart' as mui;
-import 'package:zai_x/widgets/predictive_back_widgets.dart';
+import 'package:zai_m3e/widgets/predictive_back_widgets.dart';
 
 /// M3E 预设种子色
 class M3ESeedPreset {

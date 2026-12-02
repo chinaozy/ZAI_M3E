@@ -2,13 +2,13 @@ import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/models/db/local_favorite.dart';
-import 'package:zai_x/modules/user/local_favorite/local_favorite_controller.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/page_grid_view.dart';
-import 'package:zai_x/widgets/shadow_card.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/models/db/local_favorite.dart';
+import 'package:zai_m3e/modules/user/local_favorite/local_favorite_controller.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/widgets/net_image.dart';
+import 'package:zai_m3e/widgets/page_grid_view.dart';
+import 'package:zai_m3e/widgets/shadow_card.dart';
 
 class LocalFavoritePage extends StatelessWidget {
   final LocalFavoriteController controller;

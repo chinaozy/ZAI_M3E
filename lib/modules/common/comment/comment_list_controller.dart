@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/app/event_bus.dart';
-import 'package:zai_x/models/comment/comment_item.dart';
-import 'package:zai_x/requests/comment_request.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/app/event_bus.dart';
+import 'package:zai_m3e/models/comment/comment_item.dart';
+import 'package:zai_m3e/requests/comment_request.dart';
 
 class CommentListController extends BasePageController<CommentItem> {
   final int type;

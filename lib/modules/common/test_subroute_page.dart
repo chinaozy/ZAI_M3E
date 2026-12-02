@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/routes/app_navigator.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
 
 class TestSubRoutePage extends StatelessWidget {
   const TestSubRoutePage({super.key});

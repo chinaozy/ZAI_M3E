@@ -1,8 +1,8 @@
 import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/services/app_settings_service.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
 
 class AppLoaddingWidget extends StatelessWidget {
   final double size;

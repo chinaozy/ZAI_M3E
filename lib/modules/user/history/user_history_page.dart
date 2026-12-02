@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/modules/user/history/comic/comic_history_view.dart';
-import 'package:zai_x/modules/user/history/novel/novel_history_view.dart';
-import 'package:zai_x/modules/user/history/user_history_controller.dart';
-import 'package:zai_x/widgets/m3e_pill_tab_bar.dart';
+import 'package:zai_m3e/modules/user/history/comic/comic_history_view.dart';
+import 'package:zai_m3e/modules/user/history/novel/novel_history_view.dart';
+import 'package:zai_m3e/modules/user/history/user_history_controller.dart';
+import 'package:zai_m3e/widgets/m3e_pill_tab_bar.dart';
 import 'package:get/get.dart';
 
 class UserHistoryPage extends StatelessWidget {

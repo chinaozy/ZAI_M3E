@@ -1,7 +1,7 @@
-import 'package:zai_x/app/app_constant.dart';
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/models/db/local_favorite.dart';
-import 'package:zai_x/services/db_service.dart';
+import 'package:zai_m3e/app/app_constant.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/models/db/local_favorite.dart';
+import 'package:zai_m3e/services/db_service.dart';
 import 'package:get/get.dart';
 
 class LocalFavoriteController extends BasePageController<LocalFavorite> {

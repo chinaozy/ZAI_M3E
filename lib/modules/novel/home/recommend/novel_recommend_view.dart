@@ -4,14 +4,14 @@ import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/models/novel/recommend_model.dart';
-import 'package:zai_x/modules/novel/home/recommend/novel_recommend_controller.dart';
-import 'package:zai_x/services/app_settings_service.dart';
-import 'package:zai_x/widgets/keep_alive_wrapper.dart';
-import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/page_list_view.dart';
-import 'package:zai_x/widgets/refresh_until_widget.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/models/novel/recommend_model.dart';
+import 'package:zai_m3e/modules/novel/home/recommend/novel_recommend_controller.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
+import 'package:zai_m3e/widgets/keep_alive_wrapper.dart';
+import 'package:zai_m3e/widgets/net_image.dart';
+import 'package:zai_m3e/widgets/page_list_view.dart';
+import 'package:zai_m3e/widgets/refresh_until_widget.dart';
 
 class NovelRecommendView extends StatelessWidget {
   final NovelRecommendController controller;

@@ -2,11 +2,11 @@ import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/widgets/custom_header.dart';
-import 'package:zai_x/widgets/status/app_empty_widget.dart';
-import 'package:zai_x/widgets/status/app_error_widget.dart';
-import 'package:zai_x/widgets/status/app_loadding_widget.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/widgets/custom_header.dart';
+import 'package:zai_m3e/widgets/status/app_empty_widget.dart';
+import 'package:zai_m3e/widgets/status/app_error_widget.dart';
+import 'package:zai_m3e/widgets/status/app_loadding_widget.dart';
 
 class PageGridView extends StatelessWidget {
   final BasePageController pageController;

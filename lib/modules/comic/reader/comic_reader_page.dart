@@ -9,17 +9,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
-import 'package:zai_x/app/app_constant.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/app/log.dart';
-import 'package:zai_x/modules/comic/reader/comic_reader_controller.dart';
-import 'package:zai_x/widgets/custom_header.dart';
-import 'package:zai_x/widgets/local_image.dart';
-import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/reader_preload_page_view.dart';
-import 'package:zai_x/widgets/status/app_empty_widget.dart';
-import 'package:zai_x/widgets/status/app_error_widget.dart';
-import 'package:zai_x/widgets/status/app_loadding_widget.dart';
+import 'package:zai_m3e/app/app_constant.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/log.dart';
+import 'package:zai_m3e/modules/comic/reader/comic_reader_controller.dart';
+import 'package:zai_m3e/widgets/custom_header.dart';
+import 'package:zai_m3e/widgets/local_image.dart';
+import 'package:zai_m3e/widgets/net_image.dart';
+import 'package:zai_m3e/widgets/reader_preload_page_view.dart';
+import 'package:zai_m3e/widgets/status/app_empty_widget.dart';
+import 'package:zai_m3e/widgets/status/app_error_widget.dart';
+import 'package:zai_m3e/widgets/status/app_loadding_widget.dart';
 
 class ComicReaderPage extends GetView<ComicReaderController> {
   const ComicReaderPage({super.key});

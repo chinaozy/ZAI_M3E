@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_style.dart';
+import 'package:zai_m3e/app/app_style.dart';
 
 /// M3E 胶囊切换标签栏（统一对齐评论页“最新评论 / 热门评论”风格）
 class M3EPillTabBar extends StatelessWidget implements PreferredSizeWidget {

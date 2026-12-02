@@ -1,7 +1,7 @@
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/models/comic/category_item_model.dart';
-import 'package:zai_x/requests/comic_request.dart';
-import 'package:zai_x/routes/app_navigator.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/models/comic/category_item_model.dart';
+import 'package:zai_m3e/requests/comic_request.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
 
 class ComicCategoryController
     extends BasePageController<ComicCategoryItemModel> {

@@ -3,16 +3,16 @@ import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/app/utils.dart';
-import 'package:zai_x/modules/comic/detail/comic_detail_controller.dart';
-import 'package:zai_x/services/app_settings_service.dart';
-import 'package:zai_x/widgets/expandable_selectable_text.dart';
-import 'package:zai_x/widgets/m3e_menu_utils.dart';
-import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/shadow_card.dart';
-import 'package:zai_x/widgets/status/app_error_widget.dart';
-import 'package:zai_x/widgets/status/app_loadding_widget.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/utils.dart';
+import 'package:zai_m3e/modules/comic/detail/comic_detail_controller.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
+import 'package:zai_m3e/widgets/expandable_selectable_text.dart';
+import 'package:zai_m3e/widgets/m3e_menu_utils.dart';
+import 'package:zai_m3e/widgets/net_image.dart';
+import 'package:zai_m3e/widgets/shadow_card.dart';
+import 'package:zai_m3e/widgets/status/app_error_widget.dart';
+import 'package:zai_m3e/widgets/status/app_loadding_widget.dart';
 
 class ComicDetailPage extends StatelessWidget {
   final int id;

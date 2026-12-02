@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:zai_x/app/log.dart';
+import 'package:zai_m3e/app/log.dart';
 import 'package:get/get.dart';
 
 class NovelHorizontalReader extends StatefulWidget {

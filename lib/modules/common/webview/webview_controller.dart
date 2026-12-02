@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_color.dart';
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/app/log.dart';
-import 'package:zai_x/services/user_service.dart';
+import 'package:zai_m3e/app/app_color.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/app/log.dart';
+import 'package:zai_m3e/services/user_service.dart';
 import 'package:get/get.dart';
 
 import 'package:webview_flutter/webview_flutter.dart';

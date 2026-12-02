@@ -1,4 +1,4 @@
-import 'package:zai_x/models/db/download_status.dart';
+import 'package:zai_m3e/models/db/download_status.dart';
 import 'package:hive/hive.dart';
 part 'novel_download_info.g.dart';
 

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/modules/common/comment/comment_list_controller.dart';
-import 'package:zai_x/widgets/comment_item_widget.dart';
-import 'package:zai_x/widgets/keep_alive_wrapper.dart';
-import 'package:zai_x/widgets/page_list_view.dart';
+import 'package:zai_m3e/modules/common/comment/comment_list_controller.dart';
+import 'package:zai_m3e/widgets/comment_item_widget.dart';
+import 'package:zai_m3e/widgets/keep_alive_wrapper.dart';
+import 'package:zai_m3e/widgets/page_list_view.dart';
 import 'package:get/get.dart';
 
 class CommentListView extends StatelessWidget {

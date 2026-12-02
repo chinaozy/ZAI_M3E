@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:zai_x/app/log.dart';
+import 'package:zai_m3e/app/log.dart';
 
 class CustomInterceptor extends Interceptor {
   @override

@@ -13,33 +13,33 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_ui/material_ui.dart' as mui;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:windows_single_instance/windows_single_instance.dart';
-import 'package:zai_x/app/log.dart';
-import 'package:zai_x/app/m3e_theme.dart';
-import 'package:zai_x/app/utils.dart';
-import 'package:zai_x/models/db/comic_download_info.dart';
-import 'package:zai_x/models/db/comic_history.dart';
-import 'package:zai_x/models/db/download_status.dart';
-import 'package:zai_x/models/db/local_favorite.dart';
-import 'package:zai_x/models/db/novel_download_info.dart';
-import 'package:zai_x/models/db/novel_history.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/routes/app_pages.dart';
-import 'package:zai_x/services/app_settings_service.dart';
-import 'package:zai_x/services/comic_download_service.dart';
-import 'package:zai_x/services/db_service.dart';
-import 'package:zai_x/services/local_storage_service.dart';
-import 'package:zai_x/services/novel_download_service.dart';
-import 'package:zai_x/services/novel_font_service.dart';
-import 'package:zai_x/services/user_service.dart';
-import 'package:zai_x/widgets/predictive_back_widgets.dart';
-import 'package:zai_x/widgets/status/app_loadding_widget.dart';
+import 'package:zai_m3e/app/log.dart';
+import 'package:zai_m3e/app/m3e_theme.dart';
+import 'package:zai_m3e/app/utils.dart';
+import 'package:zai_m3e/models/db/comic_download_info.dart';
+import 'package:zai_m3e/models/db/comic_history.dart';
+import 'package:zai_m3e/models/db/download_status.dart';
+import 'package:zai_m3e/models/db/local_favorite.dart';
+import 'package:zai_m3e/models/db/novel_download_info.dart';
+import 'package:zai_m3e/models/db/novel_history.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/routes/app_pages.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
+import 'package:zai_m3e/services/comic_download_service.dart';
+import 'package:zai_m3e/services/db_service.dart';
+import 'package:zai_m3e/services/local_storage_service.dart';
+import 'package:zai_m3e/services/novel_download_service.dart';
+import 'package:zai_m3e/services/novel_font_service.dart';
+import 'package:zai_m3e/services/user_service.dart';
+import 'package:zai_m3e/widgets/predictive_back_widgets.dart';
+import 'package:zai_m3e/widgets/status/app_loadding_widget.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (Platform.isWindows) {
     await WindowsSingleInstance.ensureSingleInstance(
       [],
-      "com.xycz.zmhx",
+      "com.chinaozy.zai_m3e",
       onSecondWindow: (args) {
         Log.logPrint(args);
       },
@@ -158,7 +158,7 @@ class DMZJApp extends StatelessWidget {
           );
 
           return GetMaterialApp(
-            title: 'ZAI-X',
+            title: 'ZAI-M3E',
             customTransition: M3EGetCustomTransition(),
             transitionDuration: eInkMode
                 ? Duration.zero

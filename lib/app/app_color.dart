@@ -1,6 +1,6 @@
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/m3e_theme.dart';
+import 'package:zai_m3e/app/m3e_theme.dart';
 
 class AppColor {
   static ColorScheme get colorSchemeLight => M3EThemeBuilder.buildM3ETheme(

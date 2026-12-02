@@ -1,19 +1,19 @@
 import 'dart:async';
 
-import 'package:zai_x/app/app_constant.dart';
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/app/event_bus.dart';
-import 'package:zai_x/app/log.dart';
-import 'package:zai_x/app/utils.dart';
-import 'package:zai_x/models/comic/detail_info.dart';
-import 'package:zai_x/models/db/comic_history.dart';
-import 'package:zai_x/modules/comic/detail/comic_detail_related_page.dart';
-import 'package:zai_x/requests/comic_request.dart';
-import 'package:zai_x/requests/user_request.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/services/app_settings_service.dart';
-import 'package:zai_x/services/db_service.dart';
-import 'package:zai_x/services/user_service.dart';
+import 'package:zai_m3e/app/app_constant.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/app/event_bus.dart';
+import 'package:zai_m3e/app/log.dart';
+import 'package:zai_m3e/app/utils.dart';
+import 'package:zai_m3e/models/comic/detail_info.dart';
+import 'package:zai_m3e/models/db/comic_history.dart';
+import 'package:zai_m3e/modules/comic/detail/comic_detail_related_page.dart';
+import 'package:zai_m3e/requests/comic_request.dart';
+import 'package:zai_m3e/requests/user_request.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
+import 'package:zai_m3e/services/db_service.dart';
+import 'package:zai_m3e/services/user_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 

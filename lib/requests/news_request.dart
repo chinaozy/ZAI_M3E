@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import 'package:zai_x/models/news/news_banner_model.dart';
-import 'package:zai_x/models/news/news_list_item_model.dart';
-import 'package:zai_x/models/news/news_stat_model.dart';
-import 'package:zai_x/models/news/news_tag_model.dart';
-import 'package:zai_x/requests/common/api.dart';
-import 'package:zai_x/requests/common/http_client.dart';
-import 'package:zai_x/services/user_service.dart';
+import 'package:zai_m3e/models/news/news_banner_model.dart';
+import 'package:zai_m3e/models/news/news_list_item_model.dart';
+import 'package:zai_m3e/models/news/news_stat_model.dart';
+import 'package:zai_m3e/models/news/news_tag_model.dart';
+import 'package:zai_m3e/requests/common/api.dart';
+import 'package:zai_m3e/requests/common/http_client.dart';
+import 'package:zai_m3e/services/user_service.dart';
 
 class NewsRequest {
   /// 新闻分类

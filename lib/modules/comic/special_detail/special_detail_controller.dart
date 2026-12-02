@@ -1,10 +1,10 @@
-import 'package:zai_x/app/app_constant.dart';
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/app/utils.dart';
-import 'package:zai_x/models/comic/special_detail_model.dart';
-import 'package:zai_x/requests/comic_request.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/services/user_service.dart';
+import 'package:zai_m3e/app/app_constant.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/app/utils.dart';
+import 'package:zai_m3e/models/comic/special_detail_model.dart';
+import 'package:zai_m3e/requests/comic_request.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/services/user_service.dart';
 import 'package:get/get.dart';
 
 class SpecialDetailController extends BaseController {

@@ -2,12 +2,12 @@ import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/modules/user/subscribe/comic/comic_subscribe_view.dart';
-import 'package:zai_x/modules/user/subscribe/novel/novel_subscribe_view.dart';
-import 'package:zai_x/modules/user/subscribe/user_subscribe_controller.dart';
-import 'package:zai_x/services/user_service.dart';
-import 'package:zai_x/widgets/tab_appbar.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/modules/user/subscribe/comic/comic_subscribe_view.dart';
+import 'package:zai_m3e/modules/user/subscribe/novel/novel_subscribe_view.dart';
+import 'package:zai_m3e/modules/user/subscribe/user_subscribe_controller.dart';
+import 'package:zai_m3e/services/user_service.dart';
+import 'package:zai_m3e/widgets/tab_appbar.dart';
 
 class UserSubscribePage extends StatelessWidget {
   final UserSubscribeController controller;

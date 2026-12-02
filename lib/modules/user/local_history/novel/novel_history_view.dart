@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/app/utils.dart';
-import 'package:zai_x/models/db/novel_history.dart';
-import 'package:zai_x/modules/user/local_history/novel/novel_history_controller.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/widgets/keep_alive_wrapper.dart';
-import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/page_list_view.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/utils.dart';
+import 'package:zai_m3e/models/db/novel_history.dart';
+import 'package:zai_m3e/modules/user/local_history/novel/novel_history_controller.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/widgets/keep_alive_wrapper.dart';
+import 'package:zai_m3e/widgets/net_image.dart';
+import 'package:zai_m3e/widgets/page_list_view.dart';
 import 'package:get/get.dart';
 
 class LocalNovelHistoryView extends StatelessWidget {

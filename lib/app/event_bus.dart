@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:zai_x/app/log.dart';
+import 'package:zai_m3e/app/log.dart';
 
 /// 全局事件
 class EventBus {

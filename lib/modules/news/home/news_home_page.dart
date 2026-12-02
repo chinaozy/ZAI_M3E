@@ -1,10 +1,10 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/modules/news/home/news_home_controller.dart';
-import 'package:zai_x/modules/news/home/news_list_view.dart';
-import 'package:zai_x/widgets/status/app_error_widget.dart';
-import 'package:zai_x/widgets/status/app_loadding_widget.dart';
-import 'package:zai_x/widgets/tab_appbar.dart';
+import 'package:zai_m3e/modules/news/home/news_home_controller.dart';
+import 'package:zai_m3e/modules/news/home/news_list_view.dart';
+import 'package:zai_m3e/widgets/status/app_error_widget.dart';
+import 'package:zai_m3e/widgets/status/app_loadding_widget.dart';
+import 'package:zai_m3e/widgets/tab_appbar.dart';
 
 class NewsHomePage extends GetView<NewsHomeController> {
   const NewsHomePage({super.key});

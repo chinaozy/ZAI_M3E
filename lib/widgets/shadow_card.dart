@@ -1,6 +1,6 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/services/app_settings_service.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
 
 class ShadowCard extends StatelessWidget {
   final Widget child;

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/modules/user/comment/user_comment_view.dart';
-import 'package:zai_x/widgets/m3e_pill_tab_bar.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/modules/user/comment/user_comment_view.dart';
+import 'package:zai_m3e/widgets/m3e_pill_tab_bar.dart';
 
 class UserCommentPage extends StatelessWidget {
   final int userId;

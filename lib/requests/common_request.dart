@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:zai_x/models/version_model.dart';
+import 'package:zai_m3e/models/version_model.dart';
 
 /// 通用的请求
 class CommonRequest {

@@ -1,4 +1,4 @@
-package com.xycz.zmhx
+package com.chinaozy.zai_m3e
 
 import android.content.Intent
 import android.os.Build

@@ -1,7 +1,7 @@
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_style.dart';
+import 'package:zai_m3e/app/app_style.dart';
 
 /// 最近搜索面包屑标签区（支持点击搜索、单项删除与右上角清空确认）
 class RecentSearchSection extends StatelessWidget {

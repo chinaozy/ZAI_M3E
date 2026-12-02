@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:zai_x/app/app_error.dart';
-import 'package:zai_x/requests/common/api.dart';
-import 'package:zai_x/requests/common/custom_interceptor.dart';
-import 'package:zai_x/services/user_service.dart';
+import 'package:zai_m3e/app/app_error.dart';
+import 'package:zai_m3e/requests/common/api.dart';
+import 'package:zai_m3e/requests/common/custom_interceptor.dart';
+import 'package:zai_m3e/services/user_service.dart';
 
 class HttpClient {
   static HttpClient? _httpUtil;

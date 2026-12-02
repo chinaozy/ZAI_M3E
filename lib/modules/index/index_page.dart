@@ -2,14 +2,14 @@ import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/modules/common/empty_page.dart';
-import 'package:zai_x/modules/index/index_controller.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/routes/app_pages.dart';
-import 'package:zai_x/services/app_settings_service.dart';
-import 'package:zai_x/widgets/animated_indexed_stack.dart';
-import 'package:zai_x/widgets/predictive_back_widgets.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/modules/common/empty_page.dart';
+import 'package:zai_m3e/modules/index/index_controller.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/routes/app_pages.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
+import 'package:zai_m3e/widgets/animated_indexed_stack.dart';
+import 'package:zai_m3e/widgets/predictive_back_widgets.dart';
 
 class IndexPage extends GetView<IndexController> {
   const IndexPage({super.key});

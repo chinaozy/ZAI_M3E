@@ -8,19 +8,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_ui/material_ui.dart' as mui;
 import 'package:photo_view/photo_view.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/app/m3e_theme.dart';
-import 'package:zai_x/app/utils.dart';
-import 'package:zai_x/modules/novel/reader/novel_horizontal_reader.dart';
-import 'package:zai_x/routes/deep_link_resolver.dart';
-import 'package:zai_x/widgets/custom_header.dart';
-import 'package:zai_x/widgets/animated_indexed_stack.dart';
-import 'package:zai_x/widgets/expandable_selectable_text.dart';
-import 'package:zai_x/widgets/m3e_pill_tab_bar.dart';
-import 'package:zai_x/widgets/predictive_back_widgets.dart';
-import 'package:zai_x/widgets/reader_preload_page_view.dart';
-import 'package:zai_x/widgets/recent_search_section.dart';
-import 'package:zai_x/widgets/status/app_empty_widget.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/m3e_theme.dart';
+import 'package:zai_m3e/app/utils.dart';
+import 'package:zai_m3e/modules/novel/reader/novel_horizontal_reader.dart';
+import 'package:zai_m3e/routes/deep_link_resolver.dart';
+import 'package:zai_m3e/widgets/custom_header.dart';
+import 'package:zai_m3e/widgets/animated_indexed_stack.dart';
+import 'package:zai_m3e/widgets/expandable_selectable_text.dart';
+import 'package:zai_m3e/widgets/m3e_pill_tab_bar.dart';
+import 'package:zai_m3e/widgets/predictive_back_widgets.dart';
+import 'package:zai_m3e/widgets/reader_preload_page_view.dart';
+import 'package:zai_m3e/widgets/recent_search_section.dart';
+import 'package:zai_m3e/widgets/status/app_empty_widget.dart';
 
 void main() {
   group('M3EThemeBuilder', () {

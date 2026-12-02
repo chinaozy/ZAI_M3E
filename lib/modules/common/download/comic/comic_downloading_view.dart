@@ -2,13 +2,13 @@ import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/models/db/download_status.dart';
-import 'package:zai_x/services/app_settings_service.dart';
-import 'package:zai_x/services/comic_download_service.dart';
-import 'package:zai_x/services/download_task/comic_downloader.dart';
-import 'package:zai_x/widgets/shadow_card.dart';
-import 'package:zai_x/widgets/status/app_empty_widget.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/models/db/download_status.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
+import 'package:zai_m3e/services/comic_download_service.dart';
+import 'package:zai_m3e/services/download_task/comic_downloader.dart';
+import 'package:zai_m3e/widgets/shadow_card.dart';
+import 'package:zai_m3e/widgets/status/app_empty_widget.dart';
 
 class ComicDownloadingView extends StatelessWidget {
   const ComicDownloadingView({super.key});

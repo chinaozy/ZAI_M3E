@@ -5,12 +5,12 @@ import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/app/m3e_theme.dart';
-import 'package:zai_x/services/local_storage_service.dart';
-import 'package:zai_x/services/novel_font_service.dart';
-import 'package:zai_x/services/reader_volume_key_service.dart';
-import 'package:zai_x/widgets/predictive_back_widgets.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/m3e_theme.dart';
+import 'package:zai_m3e/services/local_storage_service.dart';
+import 'package:zai_m3e/services/novel_font_service.dart';
+import 'package:zai_m3e/services/reader_volume_key_service.dart';
+import 'package:zai_m3e/widgets/predictive_back_widgets.dart';
 
 class AppSettingsService extends GetxController {
   static AppSettingsService get instance => Get.find<AppSettingsService>();

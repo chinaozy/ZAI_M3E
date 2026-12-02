@@ -1,12 +1,12 @@
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/models/novel/novel_detail_model.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/models/novel/novel_detail_model.dart';
 
-import 'package:zai_x/modules/novel/select_chapter/novel_select_chapter_controller.dart';
-import 'package:zai_x/services/novel_download_service.dart';
-import 'package:zai_x/widgets/status/app_error_widget.dart';
-import 'package:zai_x/widgets/status/app_loadding_widget.dart';
+import 'package:zai_m3e/modules/novel/select_chapter/novel_select_chapter_controller.dart';
+import 'package:zai_m3e/services/novel_download_service.dart';
+import 'package:zai_m3e/widgets/status/app_error_widget.dart';
+import 'package:zai_m3e/widgets/status/app_loadding_widget.dart';
 import 'package:get/get.dart';
 import 'package:remixicon/remixicon.dart';
 

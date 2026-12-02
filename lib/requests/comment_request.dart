@@ -1,7 +1,7 @@
-import 'package:zai_x/models/comment/comment_item.dart';
-import 'package:zai_x/models/comment/user_comment_item.dart';
-import 'package:zai_x/requests/common/api.dart';
-import 'package:zai_x/requests/common/http_client.dart';
+import 'package:zai_m3e/models/comment/comment_item.dart';
+import 'package:zai_m3e/models/comment/user_comment_item.dart';
+import 'package:zai_m3e/requests/common/api.dart';
+import 'package:zai_m3e/requests/common/http_client.dart';
 import 'package:get/get.dart';
 import 'package:html_unescape/html_unescape.dart';
 

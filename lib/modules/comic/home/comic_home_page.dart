@@ -1,12 +1,12 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/modules/comic/home/category/comic_category_view.dart';
-import 'package:zai_x/modules/comic/home/comic_home_controller.dart';
-import 'package:zai_x/modules/comic/home/latest/comic_latest_view.dart';
-import 'package:zai_x/modules/comic/home/rank/comic_rank_view.dart';
-import 'package:zai_x/modules/comic/home/recommend/comic_recommend_view.dart';
-import 'package:zai_x/widgets/tab_appbar.dart';
+import 'package:zai_m3e/modules/comic/home/category/comic_category_view.dart';
+import 'package:zai_m3e/modules/comic/home/comic_home_controller.dart';
+import 'package:zai_m3e/modules/comic/home/latest/comic_latest_view.dart';
+import 'package:zai_m3e/modules/comic/home/rank/comic_rank_view.dart';
+import 'package:zai_m3e/modules/comic/home/recommend/comic_recommend_view.dart';
+import 'package:zai_m3e/widgets/tab_appbar.dart';
 
 class ComicHomePage extends GetView<ComicHomeController> {
   const ComicHomePage({super.key});

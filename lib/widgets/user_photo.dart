@@ -1,7 +1,7 @@
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/widgets/net_image.dart';
+import 'package:zai_m3e/widgets/net_image.dart';
 
 class UserPhoto extends StatelessWidget {
   final String? url;

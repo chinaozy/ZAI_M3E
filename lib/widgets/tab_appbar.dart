@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_style.dart';
+import 'package:zai_m3e/app/app_style.dart';
 
 class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Tab> tabs;

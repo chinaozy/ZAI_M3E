@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/modules/common/download/comic/comic_downloaded_view.dart';
-import 'package:zai_x/modules/common/download/comic/comic_downloading_view.dart';
-import 'package:zai_x/services/comic_download_service.dart';
-import 'package:zai_x/widgets/m3e_pill_tab_bar.dart';
+import 'package:zai_m3e/modules/common/download/comic/comic_downloaded_view.dart';
+import 'package:zai_m3e/modules/common/download/comic/comic_downloading_view.dart';
+import 'package:zai_m3e/services/comic_download_service.dart';
+import 'package:zai_m3e/widgets/m3e_pill_tab_bar.dart';
 import 'package:get/get.dart';
 
 class ComicDownloadPage extends StatelessWidget {

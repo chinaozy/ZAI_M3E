@@ -2,11 +2,11 @@ import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_color.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/app/m3e_theme.dart';
-import 'package:zai_x/modules/user/settings/settings_controller.dart';
-import 'package:zai_x/widgets/m3e_pill_tab_bar.dart';
+import 'package:zai_m3e/app/app_color.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/m3e_theme.dart';
+import 'package:zai_m3e/modules/user/settings/settings_controller.dart';
+import 'package:zai_m3e/widgets/m3e_pill_tab_bar.dart';
 
 class SettingsPage extends StatelessWidget {
   final int index;

@@ -1,12 +1,12 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/app/dialog_utils.dart';
-import 'package:zai_x/app/utils.dart';
-import 'package:zai_x/modules/index/index_controller.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/services/app_settings_service.dart';
-import 'package:zai_x/services/user_service.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/dialog_utils.dart';
+import 'package:zai_m3e/app/utils.dart';
+import 'package:zai_m3e/modules/index/index_controller.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
+import 'package:zai_m3e/services/user_service.dart';
 
 class UserHomeController extends GetxController {
   final AppSettingsService settings = AppSettingsService.instance;

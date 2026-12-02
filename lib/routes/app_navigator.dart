@@ -5,16 +5,16 @@ import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher_string.dart';
-import 'package:zai_x/app/log.dart';
-import 'package:zai_x/models/comic/detail_info.dart';
-import 'package:zai_x/models/comment/comment_item.dart';
-import 'package:zai_x/models/novel/novel_detail_model.dart';
-import 'package:zai_x/modules/index/index_controller.dart';
-import 'package:zai_x/routes/news_link_resolver.dart';
-import 'package:zai_x/routes/route_path.dart';
-import 'package:zai_x/services/comic_download_service.dart';
-import 'package:zai_x/services/novel_download_service.dart';
-import 'package:zai_x/widgets/predictive_back_widgets.dart';
+import 'package:zai_m3e/app/log.dart';
+import 'package:zai_m3e/models/comic/detail_info.dart';
+import 'package:zai_m3e/models/comment/comment_item.dart';
+import 'package:zai_m3e/models/novel/novel_detail_model.dart';
+import 'package:zai_m3e/modules/index/index_controller.dart';
+import 'package:zai_m3e/routes/news_link_resolver.dart';
+import 'package:zai_m3e/routes/route_path.dart';
+import 'package:zai_m3e/services/comic_download_service.dart';
+import 'package:zai_m3e/services/novel_download_service.dart';
+import 'package:zai_m3e/widgets/predictive_back_widgets.dart';
 
 class RootNavigatorObserver extends NavigatorObserver {
   @override

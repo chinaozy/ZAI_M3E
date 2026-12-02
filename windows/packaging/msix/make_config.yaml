@@ -1,6 +1,6 @@
-display_name: ZAI-X
+display_name: ZAI-M3E
 publisher_display_name: xiaoyaocz
-identity_name: com.xycz.zmhx
+identity_name: com.chinaozy.zai_m3e
 logo_path: assets/images/logo.png
 capabilities: internetClient
 languages: zh-cn

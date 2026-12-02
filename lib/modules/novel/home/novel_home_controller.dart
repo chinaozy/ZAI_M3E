@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/app/event_bus.dart';
-import 'package:zai_x/modules/novel/home/category/novel_category_controller.dart';
-import 'package:zai_x/modules/novel/home/latest/novel_latest_controller.dart';
-import 'package:zai_x/modules/novel/home/rank/novel_rank_controller.dart';
-import 'package:zai_x/modules/novel/home/recommend/novel_recommend_controller.dart';
-import 'package:zai_x/routes/app_navigator.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/app/event_bus.dart';
+import 'package:zai_m3e/modules/novel/home/category/novel_category_controller.dart';
+import 'package:zai_m3e/modules/novel/home/latest/novel_latest_controller.dart';
+import 'package:zai_m3e/modules/novel/home/rank/novel_rank_controller.dart';
+import 'package:zai_m3e/modules/novel/home/recommend/novel_recommend_controller.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
 import 'package:get/get.dart';
 
 class NovelHomeController extends GetxController

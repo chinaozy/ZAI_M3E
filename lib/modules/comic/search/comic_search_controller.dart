@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/dialog_utils.dart';
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/app/log.dart';
-import 'package:zai_x/models/comic/search_item.dart';
-import 'package:zai_x/requests/comic_request.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/services/local_storage_service.dart';
+import 'package:zai_m3e/app/dialog_utils.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/app/log.dart';
+import 'package:zai_m3e/models/comic/search_item.dart';
+import 'package:zai_m3e/requests/comic_request.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/services/local_storage_service.dart';
 import 'package:get/get.dart';
 
 class ComicSearchController extends BasePageController<SearchComicItem> {

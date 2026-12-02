@@ -1,6 +1,6 @@
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/models/comic/rank_item_model.dart';
-import 'package:zai_x/requests/comic_request.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/models/comic/rank_item_model.dart';
+import 'package:zai_m3e/requests/comic_request.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 

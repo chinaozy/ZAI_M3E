@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/log.dart';
-import 'package:zai_x/requests/user_request.dart';
-import 'package:zai_x/services/user_service.dart';
+import 'package:zai_m3e/app/log.dart';
+import 'package:zai_m3e/requests/user_request.dart';
+import 'package:zai_m3e/services/user_service.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 

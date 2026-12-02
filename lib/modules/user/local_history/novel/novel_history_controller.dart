@@ -1,7 +1,7 @@
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/models/db/novel_history.dart';
-import 'package:zai_x/requests/user_request.dart';
-import 'package:zai_x/services/db_service.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/models/db/novel_history.dart';
+import 'package:zai_m3e/requests/user_request.dart';
+import 'package:zai_m3e/services/db_service.dart';
 
 class LocalNovelHistoryController extends BasePageController<NovelHistory> {
   final UserRequest request = UserRequest();

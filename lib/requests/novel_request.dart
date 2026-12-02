@@ -1,16 +1,16 @@
 import 'package:dio/dio.dart';
-import 'package:zai_x/models/novel/category_filter_model.dart';
-import 'package:zai_x/models/novel/category_model.dart';
-import 'package:zai_x/models/novel/category_novel_model.dart';
-import 'package:zai_x/models/novel/detail_model.dart';
-import 'package:zai_x/models/novel/latest_model.dart';
-import 'package:zai_x/models/novel/rank_model.dart';
-import 'package:zai_x/models/novel/recommend_model.dart';
-import 'package:zai_x/models/novel/search_model.dart';
-import 'package:zai_x/models/novel/volume_detail_model.dart';
-import 'package:zai_x/requests/common/api.dart';
-import 'package:zai_x/requests/common/http_client.dart';
-import 'package:zai_x/services/local_storage_service.dart';
+import 'package:zai_m3e/models/novel/category_filter_model.dart';
+import 'package:zai_m3e/models/novel/category_model.dart';
+import 'package:zai_m3e/models/novel/category_novel_model.dart';
+import 'package:zai_m3e/models/novel/detail_model.dart';
+import 'package:zai_m3e/models/novel/latest_model.dart';
+import 'package:zai_m3e/models/novel/rank_model.dart';
+import 'package:zai_m3e/models/novel/recommend_model.dart';
+import 'package:zai_m3e/models/novel/search_model.dart';
+import 'package:zai_m3e/models/novel/volume_detail_model.dart';
+import 'package:zai_m3e/requests/common/api.dart';
+import 'package:zai_m3e/requests/common/http_client.dart';
+import 'package:zai_m3e/services/local_storage_service.dart';
 
 class NovelRequest {
   /// 轻小说-推荐

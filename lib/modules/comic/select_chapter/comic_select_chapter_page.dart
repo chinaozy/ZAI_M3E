@@ -3,12 +3,12 @@ import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/models/comic/detail_info.dart';
-import 'package:zai_x/modules/comic/select_chapter/comic_select_chapter_controller.dart';
-import 'package:zai_x/services/comic_download_service.dart';
-import 'package:zai_x/widgets/status/app_error_widget.dart';
-import 'package:zai_x/widgets/status/app_loadding_widget.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/models/comic/detail_info.dart';
+import 'package:zai_m3e/modules/comic/select_chapter/comic_select_chapter_controller.dart';
+import 'package:zai_m3e/services/comic_download_service.dart';
+import 'package:zai_m3e/widgets/status/app_error_widget.dart';
+import 'package:zai_m3e/widgets/status/app_loadding_widget.dart';
 
 class ComicSelectChapterPage extends StatelessWidget {
   final int comicId;

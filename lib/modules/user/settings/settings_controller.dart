@@ -3,11 +3,11 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/app/dialog_utils.dart';
-import 'package:zai_x/services/app_settings_service.dart';
-import 'package:zai_x/services/local_storage_service.dart';
-import 'package:zai_x/services/novel_font_service.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/dialog_utils.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
+import 'package:zai_m3e/services/local_storage_service.dart';
+import 'package:zai_m3e/services/novel_font_service.dart';
 
 class SettingsController extends GetxController {
   final settings = AppSettingsService.instance;

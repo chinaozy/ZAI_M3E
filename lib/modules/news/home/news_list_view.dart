@@ -1,16 +1,16 @@
 import 'package:flutter_swiper_view/flutter_swiper_view.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/app/utils.dart';
-import 'package:zai_x/models/news/news_tag_model.dart';
-import 'package:zai_x/modules/news/home/news_list_controller.dart';
-import 'package:zai_x/routes/app_navigator.dart';
-import 'package:zai_x/services/app_settings_service.dart';
-import 'package:zai_x/widgets/keep_alive_wrapper.dart';
-import 'package:zai_x/widgets/net_image.dart';
-import 'package:zai_x/widgets/page_list_view.dart';
-import 'package:zai_x/widgets/shadow_card.dart';
+import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/utils.dart';
+import 'package:zai_m3e/models/news/news_tag_model.dart';
+import 'package:zai_m3e/modules/news/home/news_list_controller.dart';
+import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
+import 'package:zai_m3e/widgets/keep_alive_wrapper.dart';
+import 'package:zai_m3e/widgets/net_image.dart';
+import 'package:zai_m3e/widgets/page_list_view.dart';
+import 'package:zai_m3e/widgets/shadow_card.dart';
 
 class NewsListView extends StatelessWidget {
   final NewsTagModel tag;

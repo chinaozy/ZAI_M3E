@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:zai_x/app/controller/base_controller.dart';
-import 'package:zai_x/app/event_bus.dart';
-import 'package:zai_x/models/news/news_tag_model.dart';
-import 'package:zai_x/modules/news/home/news_list_controller.dart';
-import 'package:zai_x/requests/news_request.dart';
+import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/app/event_bus.dart';
+import 'package:zai_m3e/models/news/news_tag_model.dart';
+import 'package:zai_m3e/modules/news/home/news_list_controller.dart';
+import 'package:zai_m3e/requests/news_request.dart';
 import 'package:get/get.dart';
 
 class NewsHomeController extends GetxController

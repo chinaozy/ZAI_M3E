@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zai_x/routes/news_link_resolver.dart';
+import 'package:zai_m3e/routes/news_link_resolver.dart';
 
 void main() {
   group('NewsLinkResolver.resolve', () {
