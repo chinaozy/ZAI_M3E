@@ -373,7 +373,7 @@ class UserHomePage extends GetView<UserHomeController> {
                       DialogUtils.showStatement();
                     } else if (index == 1) {
                       launchUrlString(
-                        "https://github.com/xiaoyaocz/zai_x",
+                        "https://github.com/chinaozy/ZAI_M3E",
                         mode: LaunchMode.externalApplication,
                       );
                     } else if (index == 2) {

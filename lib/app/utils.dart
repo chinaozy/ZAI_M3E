@@ -29,7 +29,12 @@ class Utils {
 
   /// 版本号解析
   static int parseVersion(String version) {
-    var sp = version.split('.');
+    var normalized = version.trim();
+    if (normalized.startsWith('v') || normalized.startsWith('V')) {
+      normalized = normalized.substring(1);
+    }
+    normalized = normalized.split('+').first.split('-').first;
+    var sp = normalized.split('.');
     var num = "";
     for (var item in sp) {
       num = num + item.padLeft(2, '0');

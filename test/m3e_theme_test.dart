@@ -12,6 +12,7 @@ import 'package:zai_m3e/app/app_style.dart';
 import 'package:zai_m3e/app/m3e_theme.dart';
 import 'package:zai_m3e/app/utils.dart';
 import 'package:zai_m3e/modules/novel/reader/novel_horizontal_reader.dart';
+import 'package:zai_m3e/requests/common_request.dart';
 import 'package:zai_m3e/routes/deep_link_resolver.dart';
 import 'package:zai_m3e/widgets/custom_header.dart';
 import 'package:zai_m3e/widgets/animated_indexed_stack.dart';
@@ -1213,6 +1214,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Root Route'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    test('Utils.parseVersion and CommonRequest update payload parsers handle version formats and raw strings', () {
+      expect(Utils.parseVersion('2.0.0'), 20000);
+      expect(Utils.parseVersion('v2.0.0'), 20000);
+      expect(Utils.parseVersion('2.1.3+5'), 20103);
+
+      final parsedMap = CommonRequest.parseVersionJson({
+        'version': '2.0.1',
+        'version_num': 20001,
+        'version_desc': 'Bug fixes',
+        'download_url': 'https://github.com/chinaozy/ZAI_M3E/releases',
+      });
+      expect(parsedMap.version, '2.0.1');
+      expect(parsedMap.versionNum, 20001);
+      expect(parsedMap.versionDesc, 'Bug fixes');
+      expect(parsedMap.downloadUrl, 'https://github.com/chinaozy/ZAI_M3E/releases');
+
+      final parsedString = CommonRequest.parseVersionJson(
+        '{"version":"2.0.0","version_num":20000,"version_desc":"Release","download_url":"https://github.com/chinaozy/ZAI_M3E/releases"}',
+      );
+      expect(parsedString.version, '2.0.0');
+      expect(parsedString.versionNum, 20000);
+
+      final parsedRelease = CommonRequest.parseGitHubRelease({
+        'tag_name': 'v2.1.0',
+        'body': 'Release notes',
+        'html_url': 'https://github.com/chinaozy/ZAI_M3E/releases/tag/v2.1.0',
+      });
+      expect(parsedRelease.version, '2.1.0');
+      expect(parsedRelease.versionNum, 20100);
+      expect(parsedRelease.versionDesc, 'Release notes');
+      expect(
+        parsedRelease.downloadUrl,
+        'https://github.com/chinaozy/ZAI_M3E/releases/tag/v2.1.0',
+      );
     });
   });
 }
