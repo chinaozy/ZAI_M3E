@@ -1,21 +1,58 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher_string.dart';
 import 'package:zai_x/app/log.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
 import 'package:zai_x/models/comment/comment_item.dart';
 import 'package:zai_x/models/novel/novel_detail_model.dart';
+import 'package:zai_x/modules/index/index_controller.dart';
 import 'package:zai_x/routes/news_link_resolver.dart';
 import 'package:zai_x/routes/route_path.dart';
 import 'package:zai_x/services/comic_download_service.dart';
 import 'package:zai_x/services/novel_download_service.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher_string.dart';
+import 'package:zai_x/widgets/predictive_back_widgets.dart';
+
+class RootNavigatorObserver extends NavigatorObserver {
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    super.didPush(route, previousRoute);
+    if (previousRoute != null) {
+      AppNavigator.rootRouteDepth.value++;
+    }
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    super.didPop(route, previousRoute);
+    if (AppNavigator.rootRouteDepth.value > 1) {
+      AppNavigator.rootRouteDepth.value--;
+    }
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    super.didRemove(route, previousRoute);
+    if (AppNavigator.rootRouteDepth.value > 1) {
+      AppNavigator.rootRouteDepth.value--;
+    }
+  }
+}
 
 class AppNavigator {
   /// 当前内容路由的名称
   static String currentContentRouteName = "/";
+
+  /// 根路由栈深度（>1 表示存在顶层弹窗/BottomSheet/阅读器等全屏页面）
+  static final RxInt rootRouteDepth = 1.obs;
+  static bool get hasRootOverlay => rootRouteDepth.value > 1;
+
+  /// 当前打开的侧边抽屉数量
+  static final RxInt activeDrawerDepth = 0.obs;
+  static bool get hasOpenDrawer => activeDrawerDepth.value > 0;
 
   /// 子路由ID
   static const int kSubNavigatorID = 1;
@@ -137,9 +174,13 @@ class AppNavigator {
   }
 
   /// 打开用户订阅
-  /// - [type] 0=漫画,1=小说,2=新闻
+  /// - [type] 0=漫画,1=小说
   static void toUserSubscribe({int type = 0}) {
-    toContentPage(RoutePath.kUserSubscribe, arg: type);
+    if (Get.isRegistered<IndexController>()) {
+      Get.find<IndexController>().openSubscribeTab(type: type);
+    } else {
+      toContentPage(RoutePath.kUserSubscribe, arg: type);
+    }
   }
 
   /// 打开用户历史记录
@@ -266,17 +307,13 @@ class AppNavigator {
     Widget widget, {
     bool isScrollControlled = false,
   }) {
-    showModalBottomSheet(
+    showPredictiveM3EModalBottomSheet(
       context: subNavigatorContext,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(12),
-          topRight: Radius.circular(12),
-        ),
-      ),
       isScrollControlled: isScrollControlled,
-      backgroundColor: Get.theme.cardColor,
-      builder: (context) => widget,
+      builder: (context) => M3EBottomSheet(
+        padding: EdgeInsets.zero,
+        child: widget,
+      ),
       routeSettings: const RouteSettings(name: "/modalBottomSheet"),
     );
   }

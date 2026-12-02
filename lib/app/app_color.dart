@@ -1,20 +1,28 @@
-import 'package:flutter/material.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/m3e_theme.dart';
 
 class AppColor {
-  static ColorScheme colorSchemeLight = ColorScheme.fromSwatch(
-    primarySwatch: Colors.blue,
-    brightness: Brightness.light,
-  );
-  static ColorScheme colorSchemeDark = ColorScheme.fromSwatch(
-    primarySwatch: Colors.blue,
-    accentColor: Colors.blue,
-    //primaryColorDark: Colors.blue,
-    brightness: Brightness.dark,
-  );
+  static ColorScheme get colorSchemeLight => M3EThemeBuilder.buildM3ETheme(
+        brightness: Brightness.light,
+      ).colorScheme;
+
+  static ColorScheme get colorSchemeDark => M3EThemeBuilder.buildM3ETheme(
+        brightness: Brightness.dark,
+      ).colorScheme;
+
   static const Color backgroundColor = Color(0xfffafafa);
-  static const Color backgroundColorDark = Color(0xff212121);
+  static const Color backgroundColorDark = Color(0xff121212);
   static const Color black333 = Color(0xff333333);
   static const Color greyf0f0f0 = Color(0xfff0f0f0);
+
+  static const List<String> novelThemeNames = [
+    '羊皮纸',
+    '月光白',
+    '护眼绿',
+    '暖灰夜',
+    '纯黑夜',
+  ];
 
   static Map<int, List<Color>> novelThemes = {
     0: [
@@ -38,4 +46,16 @@ class AppColor {
       const Color.fromRGBO(200, 200, 200, 1),
     ],
   };
+
+  static ColorScheme m3eSeedScheme({
+    required Brightness brightness,
+    Color seedColor = const Color(M3EThemeBuilder.defaultSeedColorValue),
+    M3EColorVariant variant = M3EColorVariant.expressive,
+  }) {
+    return M3EThemeBuilder.buildM3ETheme(
+      brightness: brightness,
+      seedColor: seedColor,
+      variant: variant,
+    ).colorScheme;
+  }
 }

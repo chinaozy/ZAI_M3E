@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/modules/comic/author_detail/author_detail_page.dart';
 import 'package:zai_x/modules/comic/category_detail/category_detail_page.dart';
 import 'package:zai_x/modules/comic/detail/comic_detail_page.dart';
@@ -37,6 +37,7 @@ import 'package:zai_x/modules/user/user_home_controller.dart';
 import 'package:zai_x/routes/route_path.dart';
 import 'package:zai_x/services/comic_download_service.dart';
 import 'package:zai_x/services/novel_download_service.dart';
+import 'package:zai_x/widgets/predictive_back_widgets.dart';
 import 'package:get/get.dart';
 
 class AppPages {
@@ -46,6 +47,8 @@ class AppPages {
     GetPage(
       name: RoutePath.kIndex,
       page: () => const IndexPage(),
+      customTransition: M3EGetCustomTransition(),
+      transitionDuration: const Duration(milliseconds: 260),
       bindings: [
         BindingsBuilder.put(
           () => IndexController(),
@@ -61,6 +64,8 @@ class AppPages {
     GetPage(
       name: RoutePath.kComicReader,
       page: () => const ComicReaderPage(),
+      customTransition: M3EGetCustomTransition(),
+      transitionDuration: const Duration(milliseconds: 260),
       binding: BindingsBuilder.put(
         () => ComicReaderController(
           comicId: Get.arguments["comicId"],
@@ -75,6 +80,8 @@ class AppPages {
     GetPage(
       name: RoutePath.kNovelReader,
       page: () => const NovelReaderPage(),
+      customTransition: M3EGetCustomTransition(),
+      transitionDuration: const Duration(milliseconds: 260),
       binding: BindingsBuilder.put(
         () => NovelReaderController(
           novelId: Get.arguments["novelId"],
@@ -91,19 +98,18 @@ class AppPages {
   static Route<dynamic>? generateSubRoute(RouteSettings settings) {
     switch (settings.name) {
       case "/":
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => const EmptyPage(),
         );
       case RoutePath.kTestSubRoute:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
-          transition: Transition.native,
           page: () => const TestSubRoutePage(),
         );
       case RoutePath.kNewsDetail:
         var parameter = settings.arguments as Map;
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => NewsDetailPage(
             title: parameter["title"],
@@ -113,7 +119,7 @@ class AppPages {
         );
       case RoutePath.kComment:
         var parameter = settings.arguments as Map;
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => CommentPage(
             objId: parameter["objId"],
@@ -122,7 +128,7 @@ class AppPages {
         );
       case RoutePath.kCommentAdd:
         var parameter = settings.arguments as Map;
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => AddCommentPage(
             objId: parameter["objId"],
@@ -131,159 +137,159 @@ class AppPages {
           ),
         );
       case RoutePath.kWebView:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => WebViewPage(
             url: settings.arguments.toString(),
           ),
         );
       case RoutePath.kComicCategoryDetail:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => CategoryDetailPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kSpecialDetail:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => SpecialDetailPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kComicAuthorDetail:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => ComicAuthorDetailPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kComicDetail:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => ComicDetailPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kComicSearch:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => ComicSearchPage(
             keyword: settings.arguments.toString(),
           ),
         );
       case RoutePath.kNovelSearch:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => NovelSearchPage(
             keyword: settings.arguments.toString(),
           ),
         );
       case RoutePath.kNovelCategoryDetail:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => NovelCategoryDetailPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kUserSubscribe:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => UserSubscribePage(
             type: settings.arguments as int,
           ),
         );
       case RoutePath.kUserHistory:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => UserHistoryPage(
             type: settings.arguments as int,
           ),
         );
       case RoutePath.kLocalHistory:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => LocalHistoryPage(
             type: settings.arguments as int,
           ),
         );
       case RoutePath.kSettings:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => SettingsPage(
             index: settings.arguments as int,
           ),
         );
       case RoutePath.kNovelDetail:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => NovelDetailPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kComicDownloadSelect:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => ComicSelectChapterPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kComicDownload:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => ComicDownloadPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kComicDownloadDetail:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => ComicDownloadedDetailPage(
             settings.arguments as ComicDownloadedItem,
           ),
         );
       case RoutePath.kNovelDownloadSelect:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => NovelSelectChapterPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kNovelDownload:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => NovelDownloadPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kNovelDownloadDetail:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => NovelDownloadedDetailPage(
             settings.arguments as NovelDownloadedItem,
           ),
         );
       case RoutePath.kUserComment:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => UserCommentPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kUserCenter:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => UserCenterPage(
             settings.arguments as int,
           ),
         );
       case RoutePath.kLocalFavorite:
-        return GetPageRoute(
+        return M3EGetPageRoute(
           settings: settings,
           page: () => LocalFavoritePage(),
         );
       default:
-        return GetPageRoute(page: () => const EmptyPage());
+        return M3EGetPageRoute(page: () => const EmptyPage());
     }
   }
 }

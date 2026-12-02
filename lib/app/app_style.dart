@@ -1,73 +1,65 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:zai_x/app/app_color.dart';
+import 'package:flutter/material.dart' as legacy;
+import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart' as mui;
+import 'package:zai_x/app/m3e_theme.dart';
+import 'package:zai_x/services/app_settings_service.dart';
 
 class AppStyle {
-  static ThemeData lightTheme = ThemeData.light(
-    useMaterial3: false,
-  ).copyWith(
-    brightness: Brightness.light,
-    colorScheme: AppColor.colorSchemeLight,
-    scaffoldBackgroundColor: Colors.white,
-    cardColor: Colors.white,
-    appBarTheme: AppBarTheme(
-      elevation: 0,
-      backgroundColor: Colors.transparent,
-      foregroundColor: AppColor.black333,
-      centerTitle: false,
-      shape: Border(
-        bottom: BorderSide(
-          color: Colors.grey.withValues(alpha: .2),
-          width: 1,
-        ),
-      ),
-      iconTheme: const IconThemeData(
-        color: AppColor.black333,
-      ),
-      titleTextStyle: const TextStyle(
-        fontSize: 16,
-        color: AppColor.black333,
-      ),
-      systemOverlayStyle: SystemUiOverlayStyle.dark.copyWith(
-        systemNavigationBarColor: Colors.transparent,
-      ),
-    ),
-  );
-  static ThemeData darkTheme = ThemeData.dark(
-    useMaterial3: false,
-  ).copyWith(
-    brightness: Brightness.dark,
-    primaryColor: Colors.blue,
-    cardColor: const Color(0xff424242),
-    colorScheme: AppColor.colorSchemeDark,
-    scaffoldBackgroundColor: Colors.black,
-    tabBarTheme: const TabBarThemeData(
-      indicatorColor: Colors.blue,
-    ),
-    appBarTheme: AppBarTheme(
-      elevation: 0,
-      backgroundColor: Colors.transparent,
-      foregroundColor: Colors.white,
-      centerTitle: false,
-      shape: Border(
-        bottom: BorderSide(
-          color: Colors.grey.withValues(alpha: .2),
-          width: 1,
-        ),
-      ),
-      titleTextStyle: const TextStyle(
-        fontSize: 16,
-        color: Colors.white,
-      ),
-      iconTheme: const IconThemeData(
-        color: Colors.white,
-      ),
-      systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
-        systemNavigationBarColor: Colors.transparent,
-      ),
-    ),
-  );
+  static Color get _seedColor => Get.isRegistered<AppSettingsService>()
+      ? Color(AppSettingsService.instance.m3eSeedColor.value)
+      : const Color(M3EThemeBuilder.defaultSeedColorValue);
+
+  static M3EColorVariant get _variant => Get.isRegistered<AppSettingsService>()
+      ? M3EThemeBuilder.variantFromIndex(
+          AppSettingsService.instance.m3eColorVariantIndex.value,
+        )
+      : M3EColorVariant.expressive;
+
+  static bool get _eInkMode => Get.isRegistered<AppSettingsService>()
+      ? AppSettingsService.instance.eInkMode.value
+      : false;
+
+  static legacy.ThemeData get lightTheme => M3EThemeBuilder.buildLegacyTheme(
+        brightness: Brightness.light,
+        seedColor: _seedColor,
+        variant: _variant,
+        systemColorScheme: Get.isRegistered<AppSettingsService>()
+            ? AppSettingsService.instance.effectiveLightSystemScheme
+            : null,
+        eInkMode: _eInkMode,
+      );
+
+  static legacy.ThemeData get darkTheme => M3EThemeBuilder.buildLegacyTheme(
+        brightness: Brightness.dark,
+        seedColor: _seedColor,
+        variant: _variant,
+        systemColorScheme: Get.isRegistered<AppSettingsService>()
+            ? AppSettingsService.instance.effectiveDarkSystemScheme
+            : null,
+        eInkMode: _eInkMode,
+      );
+
+  static mui.ThemeData get m3eLightTheme => M3EThemeBuilder.buildM3ETheme(
+        brightness: Brightness.light,
+        seedColor: _seedColor,
+        variant: _variant,
+        systemColorScheme: Get.isRegistered<AppSettingsService>()
+            ? AppSettingsService.instance.effectiveLightSystemScheme
+            : null,
+        eInkMode: _eInkMode,
+      );
+
+  static mui.ThemeData get m3eDarkTheme => M3EThemeBuilder.buildM3ETheme(
+        brightness: Brightness.dark,
+        seedColor: _seedColor,
+        variant: _variant,
+        systemColorScheme: Get.isRegistered<AppSettingsService>()
+            ? AppSettingsService.instance.effectiveDarkSystemScheme
+            : null,
+        eInkMode: _eInkMode,
+      );
   static const vGap4 = SizedBox(
     height: 4,
   );
@@ -145,9 +137,13 @@ class AppStyle {
   static BorderRadius radius4 = BorderRadius.circular(4);
   static BorderRadius radius8 = BorderRadius.circular(8);
   static BorderRadius radius12 = BorderRadius.circular(12);
+  static BorderRadius radius16 = BorderRadius.circular(16);
+  static BorderRadius radius20 = BorderRadius.circular(20);
   static BorderRadius radius24 = BorderRadius.circular(24);
+  static BorderRadius radius28 = BorderRadius.circular(28);
   static BorderRadius radius32 = BorderRadius.circular(32);
   static BorderRadius radius48 = BorderRadius.circular(48);
+  static BorderRadius radiusFull = BorderRadius.circular(999);
 
   /// 顶部状态栏的高度
   static double get statusBarHeight => MediaQuery.of(Get.context!).padding.top;

@@ -1,15 +1,17 @@
-import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
 import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/services/app_settings_service.dart';
 
 class ShadowCard extends StatelessWidget {
   final Widget child;
   final double radius;
+  final Color? color;
   final Function()? onTap;
   final Function()? onLongPress;
   const ShadowCard({
     required this.child,
-    this.radius = 8.0,
+    this.radius = 16.0,
+    this.color,
     this.onTap,
     this.onLongPress,
     super.key,
@@ -17,35 +19,27 @@ class ShadowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: Get.isDarkMode
-            ? []
-            : [
-                BoxShadow(
-                  blurRadius: 4,
-                  color: Colors.grey.withValues(alpha: .2),
-                )
-              ],
+    final colorScheme = Theme.of(context).colorScheme;
+    final eInkMode = Get.isRegistered<AppSettingsService>() &&
+        AppSettingsService.instance.eInkMode.value;
+    final effectiveColor = color ?? colorScheme.surfaceContainerLow;
+    final borderRadius = BorderRadius.circular(radius);
+
+    return Material(
+      color: effectiveColor,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: borderRadius,
+        side: eInkMode
+            ? BorderSide(color: colorScheme.outlineVariant)
+            : BorderSide.none,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: Material(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(radius),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(radius),
-            onTap: onTap,
-            onLongPress: onLongPress,
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: AppStyle.radius8,
-              ),
-              child: child,
-            ),
-          ),
-        ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        borderRadius: borderRadius,
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: child,
       ),
     );
   }

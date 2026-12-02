@@ -1,19 +1,44 @@
-import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
-import 'package:lottie/lottie.dart';
+import 'package:zai_x/services/app_settings_service.dart';
 
 class AppLoaddingWidget extends StatelessWidget {
-  const AppLoaddingWidget({super.key});
+  final double size;
+  const AppLoaddingWidget({this.size = 56, super.key});
 
   @override
   Widget build(BuildContext context) {
+    final eInkMode = Get.isRegistered<AppSettingsService>() &&
+        AppSettingsService.instance.eInkMode.value;
+    final colorScheme = Theme.of(context).colorScheme;
     return Center(
       child: Padding(
         padding: AppStyle.edgeInsetsA12,
-        child: LottieBuilder.asset(
-          'assets/lotties/loadding.json',
-          width: 200,
-        ),
+        child: eInkMode
+            ? Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colorScheme.outlineVariant),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3,
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                ),
+              )
+            : M3EContainedLoadingIndicator(
+                width: size,
+                height: size,
+                containerColor: colorScheme.primaryContainer,
+                indicatorColor: colorScheme.onPrimaryContainer,
+              ),
       ),
     );
   }

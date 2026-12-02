@@ -2,11 +2,13 @@ import 'dart:io';
 
 import 'package:extended_image/extended_image.dart';
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/material.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/log.dart';
 import 'package:zai_x/requests/common_request.dart';
+import 'package:zai_x/widgets/predictive_back_widgets.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
@@ -141,62 +143,84 @@ class Utils {
     await file.saveTo(location.path);
   }
 
+  /// 构造分享文本（标题、ID、链接）
+  static String buildShareText({
+    required String url,
+    String content = "",
+    String id = "",
+  }) {
+    final lines = <String>[];
+    if (content.isNotEmpty) {
+      lines.add(content);
+    }
+    if (id.isNotEmpty) {
+      lines.add("ID: $id");
+    }
+    lines.add(url);
+    return lines.join("\n");
+  }
+
   /// 分享
-  static void share(String url, {String content = ""}) {
-    showModalBottomSheet(
+  static void share(String url, {String content = "", String id = ""}) {
+    showPredictiveM3EModalBottomSheet(
       context: Get.context!,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(12),
-          topRight: Radius.circular(12),
-        ),
-      ),
-      constraints: const BoxConstraints(
-        maxWidth: 500,
-      ),
-      useSafeArea: true,
-      backgroundColor: Get.theme.cardColor,
-      builder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: const Icon(Icons.copy),
-            title: const Text("复制链接"),
-            onTap: () {
-              Get.back();
-              Utils.copyText(url);
-            },
-          ),
-          Visibility(
-            visible: content.isNotEmpty,
-            child: ListTile(
+      builder: (context) => M3EBottomSheet(
+        title: const Text("分享"),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
               leading: const Icon(Icons.copy),
-              title: const Text("复制标题与链接"),
+              title: const Text("复制链接"),
               onTap: () {
                 Get.back();
-                Utils.copyText("$content\n$url");
+                Utils.copyText(url);
               },
             ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.public),
-            title: const Text("浏览器打开"),
-            onTap: () {
-              Get.back();
-              launchUrlString(url, mode: LaunchMode.externalApplication);
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.share),
-            title: const Text("系统分享"),
-            onTap: () {
-              Get.back();
-              SharePlus.instance.share(
-                ShareParams(text: content.isEmpty ? url : "$content\n$url"),
-              );
-            },
-          ),
-        ],
+            if (id.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.tag),
+                title: const Text("复制ID"),
+                onTap: () {
+                  Get.back();
+                  Utils.copyText(id);
+                },
+              ),
+            Visibility(
+              visible: content.isNotEmpty,
+              child: ListTile(
+                leading: const Icon(Icons.copy),
+                title: const Text("复制标题与链接"),
+                onTap: () {
+                  Get.back();
+                  Utils.copyText(
+                    buildShareText(url: url, content: content, id: id),
+                  );
+                },
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.public),
+              title: const Text("浏览器打开"),
+              onTap: () {
+                Get.back();
+                launchUrlString(url, mode: LaunchMode.externalApplication);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.share),
+              title: const Text("系统分享"),
+              onTap: () {
+                Get.back();
+                SharePlus.instance.share(
+                  ShareParams(
+                    text: buildShareText(url: url, content: content, id: id),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

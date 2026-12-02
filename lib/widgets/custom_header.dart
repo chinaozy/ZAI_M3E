@@ -1,8 +1,65 @@
-import 'package:easy_refresh/easy_refresh.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart' as physics;
-
 import 'dart:math' as math;
+
+import 'package:easy_refresh/easy_refresh.dart';
+import 'package:flutter/physics.dart' as physics;
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// M3E 表达力下拉刷新指示器 (配合 EasyRefresh 使用)
+class M3ERefreshHeader extends MaterialHeader2 {
+  const M3ERefreshHeader({
+    super.key,
+    super.triggerOffset = 72,
+    super.clamping = false,
+  }) : super(
+          child: const _M3ERefreshIndicatorBubble(),
+        );
+}
+
+/// M3E 上拉加载指示器 (配合 EasyRefresh 使用)
+class M3ERefreshFooter extends MaterialFooter2 {
+  const M3ERefreshFooter({
+    super.key,
+    super.triggerOffset = 70,
+    super.infiniteOffset = 70,
+    super.clamping = false,
+    super.processedDuration = Duration.zero,
+    super.noMoreIcon = const SizedBox.shrink(),
+  }) : super(
+          child: const _M3ERefreshIndicatorBubble(size: 40),
+        );
+}
+
+/// 阅读器章节切换底部加载指示器（阻尼拉动触发，禁用无限自动触发）
+class M3EReaderFooter extends MaterialFooter2 {
+  const M3EReaderFooter({
+    super.key,
+    super.triggerOffset = 80,
+    super.infiniteOffset,
+    super.clamping = false,
+    super.processedDuration = const Duration(milliseconds: 200),
+    super.noMoreIcon = const SizedBox.shrink(),
+  }) : super(
+          child: const _M3ERefreshIndicatorBubble(size: 46),
+        );
+}
+
+class _M3ERefreshIndicatorBubble extends StatelessWidget {
+  final double size;
+  const _M3ERefreshIndicatorBubble({this.size = 46});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return M3EContainedLoadingIndicator(
+      width: size,
+      height: size,
+      containerColor: colorScheme.primaryContainer,
+      indicatorColor: colorScheme.onPrimaryContainer,
+      padding: const EdgeInsets.all(10),
+    );
+  }
+}
 
 /// Material header.
 class MaterialHeader2 extends Header {
@@ -317,21 +374,19 @@ class _MaterialIndicatorState extends State<_MaterialIndicator> {
 
   /// Build [RefreshProgressIndicator].
   Widget _buildIndicator() {
+    if (_result == IndicatorResult.noMore) {
+      return widget.noMoreIcon ?? const SizedBox.shrink();
+    }
+    if (_mode == IndicatorMode.inactive) {
+      return const SizedBox.shrink();
+    }
     return Container(
       alignment: _axis == Axis.vertical
           ? (widget.reverse ? Alignment.topCenter : Alignment.bottomCenter)
           : (widget.reverse ? Alignment.centerLeft : Alignment.centerRight),
       height: _axis == Axis.vertical ? _actualTriggerOffset : double.infinity,
       width: _axis == Axis.horizontal ? _actualTriggerOffset : double.infinity,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          widget.child,
-          if (_mode == IndicatorMode.inactive &&
-              _result == IndicatorResult.noMore)
-            widget.noMoreIcon ?? const Icon(Icons.inbox_outlined),
-        ],
-      ),
+      child: Center(child: widget.child),
     );
   }
 

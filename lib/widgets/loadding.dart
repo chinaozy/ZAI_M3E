@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 
 class LoaddingWidget extends StatelessWidget {
@@ -10,10 +11,10 @@ class LoaddingWidget extends StatelessWidget {
       child: Container(
         padding: AppStyle.edgeInsetsA24,
         decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(12),
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          borderRadius: AppStyle.radius20,
         ),
-        child: const CircularProgressIndicator(),
+        child: const M3EContainedLoadingIndicator(),
       ),
     );
   }

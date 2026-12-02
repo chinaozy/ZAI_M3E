@@ -1,6 +1,7 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 class LocalImage extends StatelessWidget {
@@ -51,7 +52,7 @@ class LocalImage extends StatelessWidget {
           }
           if (!snap.hasData) {
             return const Center(
-              child: CircularProgressIndicator(),
+              child: M3ECircularWavyProgressIndicator(),
             );
           }
 

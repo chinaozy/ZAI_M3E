@@ -1,57 +1,57 @@
-import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/widgets/net_image.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
+import 'package:zai_x/widgets/net_image.dart';
 
 class UserPhoto extends StatelessWidget {
   final String? url;
   final bool showBoder;
   final double size;
+  final Shapes shape;
   const UserPhoto({
     this.url,
     this.showBoder = true,
     this.size = 48,
+    this.shape = Shapes.c9SidedCookie,
     super.key,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     if (url == null || (url?.isEmpty ?? true)) {
-      return Container(
+      return M3EContainer(
+        shape,
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          border: showBoder
-              ? Border.all(
-                  color: Colors.grey.withValues(alpha: .2),
-                )
-              : null,
-          color: Colors.grey.withValues(alpha: .2),
-          borderRadius: AppStyle.radius32,
-        ),
-        child: const Icon(
+        color: colorScheme.primaryContainer,
+        border: showBoder
+            ? BorderSide(
+                color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+              )
+            : BorderSide.none,
+        child: Icon(
           Remix.user_fill,
-          color: Colors.white,
-          size: 24,
+          color: colorScheme.onPrimaryContainer,
+          size: size * 0.48,
         ),
       );
     }
-    return Container(
+    return M3EContainer(
+      shape,
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(56),
-        border: showBoder
-            ? Border.all(
-                color: Colors.grey.withValues(alpha: .2),
-              )
-            : null,
-      ),
+      color: colorScheme.surfaceContainerHighest,
+      border: showBoder
+          ? BorderSide(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+            )
+          : BorderSide.none,
       child: NetImage(
         url!,
         width: size,
         height: size,
-        borderRadius: size,
+        borderRadius: 0,
       ),
     );
   }

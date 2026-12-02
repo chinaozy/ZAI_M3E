@@ -1,5 +1,7 @@
 import 'package:extended_image/extended_image.dart';
-import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 
@@ -30,24 +32,31 @@ class _NetImageState extends State<NetImage>
   void initState() {
     animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 400),
+      duration: const Duration(milliseconds: 350),
     );
     super.initState();
   }
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final eInkMode = Get.isRegistered<AppSettingsService>() &&
+        AppSettingsService.instance.eInkMode.value;
     var picUrl = widget.picUrl;
 
     if (picUrl.isEmpty) {
-      return Container(
-        decoration: BoxDecoration(
-          color: Colors.grey.withValues(alpha: .1),
-        ),
-        child: const Icon(
-          Icons.image,
-          color: Colors.grey,
-          size: 24,
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(widget.borderRadius),
+        child: Container(
+          width: widget.width,
+          height: widget.height,
+          color: colorScheme.surfaceContainerHighest,
+          child: Icon(
+            Icons.image_outlined,
+            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+            size: 24,
+          ),
         ),
       );
     }
@@ -75,26 +84,29 @@ class _NetImageState extends State<NetImage>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    CircularProgressIndicator(
-                      value: progress,
-                    ),
-                    AppStyle.vGap4,
+                    eInkMode
+                        ? CircularProgressIndicator(value: progress)
+                        : M3ECircularWavyProgressIndicator(
+                            value: progress,
+                            size: 46,
+                          ),
+                    AppStyle.vGap8,
                     Text(
                       '${((progress ?? 0.0) * 100).toInt()}%',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 12),
+                      style: textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
               );
             }
             return Container(
-              decoration: BoxDecoration(
-                color: Colors.grey.withValues(alpha: .1),
-              ),
-              child: const Icon(
-                Icons.image,
-                color: Colors.grey,
+              color: colorScheme.surfaceContainerHighest,
+              child: Icon(
+                Icons.image_outlined,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                 size: 24,
               ),
             );
@@ -102,19 +114,16 @@ class _NetImageState extends State<NetImage>
           if (e.extendedImageLoadState == LoadState.failed) {
             animationController.reset();
             return Container(
-              decoration: BoxDecoration(
-                color: Colors.grey.withValues(alpha: .1),
-              ),
-              child: const Icon(
-                Icons.broken_image,
-                color: Colors.grey,
+              color: colorScheme.surfaceContainerHighest,
+              child: Icon(
+                Icons.broken_image_outlined,
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
                 size: 24,
               ),
             );
           }
           if (e.extendedImageLoadState == LoadState.completed) {
-            if (e.wasSynchronouslyLoaded ||
-                AppSettingsService.instance.eInkMode.value) {
+            if (e.wasSynchronouslyLoaded || eInkMode) {
               return e.completedWidget;
             }
             animationController.forward();

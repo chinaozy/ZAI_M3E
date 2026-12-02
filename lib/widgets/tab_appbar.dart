@@ -1,55 +1,79 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
-import 'package:get/get.dart';
 
 class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Tab> tabs;
   final TabController? controller;
+  final Widget? leading;
   final Widget? action;
-  const TabAppBar(
-      {required this.tabs, this.controller, this.action, super.key});
+  const TabAppBar({
+    required this.tabs,
+    this.controller,
+    this.leading,
+    this.action,
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final topPadding = MediaQuery.of(context).padding.top;
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: Get.isDarkMode
+      value: isDark
           ? SystemUiOverlayStyle.light.copyWith(
+              statusBarColor: Colors.transparent,
               systemNavigationBarColor: Colors.transparent,
             )
           : SystemUiOverlayStyle.dark.copyWith(
+              statusBarColor: Colors.transparent,
               systemNavigationBarColor: Colors.transparent,
             ),
       child: Container(
-        padding:
-            EdgeInsets.only(top: MediaQuery.of(context).padding.top, right: 4),
-        height: 56 + MediaQuery.of(context).padding.top,
+        color: colorScheme.surface,
+        padding: EdgeInsets.only(top: topPadding, left: 6, right: 8),
+        height: 60 + topPadding,
         child: Row(
           children: [
+            ?leading,
             Expanded(
               child: TabBar(
                 isScrollable: true,
                 controller: controller,
-                labelColor: Theme.of(context).colorScheme.primary,
+                labelColor: colorScheme.onSecondaryContainer,
                 tabAlignment: TabAlignment.start,
-                unselectedLabelColor:
-                    Get.isDarkMode ? Colors.white70 : Colors.black87,
-                labelStyle: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
+                unselectedLabelColor: colorScheme.onSurfaceVariant,
+                labelStyle: textTheme.titleMedium?.copyWith(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
                 ),
-                unselectedLabelStyle: const TextStyle(
+                unselectedLabelStyle: textTheme.titleMedium?.copyWith(
                   fontSize: 16,
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w500,
                 ),
                 labelPadding: AppStyle.edgeInsetsH12,
                 indicatorSize: TabBarIndicatorSize.tab,
-                indicatorColor: Colors.transparent,
+                indicatorPadding: const EdgeInsets.symmetric(
+                  horizontal: 2,
+                  vertical: 8,
+                ),
+                indicator: BoxDecoration(
+                  color: colorScheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                splashBorderRadius: BorderRadius.circular(999),
                 dividerColor: Colors.transparent,
                 tabs: tabs,
               ),
             ),
-            action ?? const SizedBox(),
+            if (action != null) ...[
+              AppStyle.hGap4,
+              action!,
+            ],
           ],
         ),
       ),
@@ -57,5 +81,5 @@ class TabAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   @override
-  Size get preferredSize => Size.fromHeight(56 + AppStyle.statusBarHeight);
+  Size get preferredSize => Size.fromHeight(60 + AppStyle.statusBarHeight);
 }

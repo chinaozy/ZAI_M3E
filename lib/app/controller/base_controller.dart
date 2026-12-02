@@ -88,42 +88,47 @@ class BasePageController<T> extends BaseController {
   var canLoadMore = false.obs;
   var list = <T>[].obs;
 
-  Future refreshData() async {
+  Future<IndicatorResult> refreshData() async {
     currentPage = 1;
+    canLoadMore.value = true;
+    pageLoadding.value = true;
     list.clear();
-    await loadData();
+    return await loadData();
   }
 
-  Future loadData() async {
+  Future<IndicatorResult> loadData() async {
     try {
-      if (loadding) return;
+      if (loadding) return IndicatorResult.none;
       loadding = true;
       pageError.value = false;
       pageEmpty.value = false;
       notLogin.value = false;
       error = null;
-      pageLoadding.value = currentPage == 1;
+      pageLoadding.value = currentPage == 1 && list.isEmpty;
 
       var result = await getData(currentPage, pageSize);
       //是否可以加载更多
       if (result.isNotEmpty) {
+        if (currentPage == 1) {
+          list.assignAll(result);
+        } else {
+          list.addAll(result);
+        }
         currentPage++;
         canLoadMore.value = true;
         pageEmpty.value = false;
+        return IndicatorResult.success;
       } else {
         canLoadMore.value = false;
         if (currentPage == 1) {
+          list.clear();
           pageEmpty.value = true;
         }
-      }
-      // 赋值数据
-      if (currentPage == 1) {
-        list.value = result;
-      } else {
-        list.addAll(result);
+        return IndicatorResult.noMore;
       }
     } catch (e) {
       handleError(e, showPageError: currentPage == 1);
+      return IndicatorResult.fail;
     } finally {
       loadding = false;
       pageLoadding.value = false;

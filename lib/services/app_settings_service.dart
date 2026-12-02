@@ -1,8 +1,16 @@
-import 'package:flutter/material.dart';
+import 'dart:io';
+
+import 'package:flutter/material.dart' as legacy show ThemeMode;
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:remixicon/remixicon.dart';
+import 'package:zai_x/app/app_style.dart';
+import 'package:zai_x/app/m3e_theme.dart';
 import 'package:zai_x/services/local_storage_service.dart';
 import 'package:zai_x/services/novel_font_service.dart';
 import 'package:zai_x/services/reader_volume_key_service.dart';
-import 'package:get/get.dart';
+import 'package:zai_x/widgets/predictive_back_widgets.dart';
 
 class AppSettingsService extends GetxController {
   static AppSettingsService get instance => Get.find<AppSettingsService>();
@@ -101,50 +109,247 @@ class AppSettingsService extends GetxController {
         .getValue(LocalStorageService.kCollectHideComic, false);
     readerVolumeKeyTurnPage.value = LocalStorageService.instance
         .getValue(LocalStorageService.kReaderVolumeKeyTurnPage, false);
+    comicReaderVolumeKeyTurnPage.value = LocalStorageService.instance.getValue(
+      LocalStorageService.kComicReaderVolumeKeyTurnPage,
+      readerVolumeKeyTurnPage.value,
+    );
+    novelReaderVolumeKeyTurnPage.value = LocalStorageService.instance.getValue(
+      LocalStorageService.kNovelReaderVolumeKeyTurnPage,
+      readerVolumeKeyTurnPage.value,
+    );
     eInkMode.value =
         LocalStorageService.instance.getValue(LocalStorageService.kEInkMode, false);
+    m3eSeedColor.value = LocalStorageService.instance.getValue(
+      LocalStorageService.kM3ESeedColor,
+      M3EThemeBuilder.defaultSeedColorValue,
+    );
+    m3eColorVariantIndex.value = LocalStorageService.instance.getValue(
+      LocalStorageService.kM3EColorVariant,
+      0,
+    );
+    useDynamicColor.value = LocalStorageService.instance.getValue(
+      LocalStorageService.kM3EUseDynamicColor,
+      Platform.isAndroid,
+    );
     if (eInkMode.value) {
       applyEInkModeSettings();
     }
     super.onInit();
   }
 
-  void changeTheme() {
-    Get.dialog(
-      SimpleDialog(
-        title: const Text("设置主题"),
-        children: [
-          RadioGroup<int>(
-            groupValue: themeMode.value,
-            onChanged: (e) {
-              Get.back();
-              setTheme(e ?? 0);
-            },
-            child: const Column(
-              children: [
-                RadioListTile<int>(
-                  title: Text("跟随系统"),
-                  value: 0,
-                ),
-                RadioListTile<int>(
-                  title: Text("浅色模式"),
-                  value: 1,
-                ),
-                RadioListTile<int>(
-                  title: Text("深色模式"),
-                  value: 2,
-                ),
-              ],
-            ),
+  /// M3E 种子色与风格设置
+  var m3eSeedColor = M3EThemeBuilder.defaultSeedColorValue.obs;
+  var m3eColorVariantIndex = 0.obs;
+  var useDynamicColor = Platform.isAndroid.obs;
+
+  ColorScheme? _systemLightScheme;
+  ColorScheme? _systemDarkScheme;
+
+  ColorScheme? get effectiveLightSystemScheme =>
+      useDynamicColor.value ? _systemLightScheme : null;
+  ColorScheme? get effectiveDarkSystemScheme =>
+      useDynamicColor.value ? _systemDarkScheme : null;
+
+  void updateSystemColorSchemes(ColorScheme? light, ColorScheme? dark) {
+    _systemLightScheme = light;
+    _systemDarkScheme = dark;
+  }
+
+  void setM3ESeedColor(int colorValue) {
+    m3eSeedColor.value = colorValue;
+    LocalStorageService.instance
+        .setValue(LocalStorageService.kM3ESeedColor, colorValue);
+  }
+
+  void setM3EColorVariant(int index) {
+    m3eColorVariantIndex.value = index;
+    LocalStorageService.instance
+        .setValue(LocalStorageService.kM3EColorVariant, index);
+  }
+
+  void setUseDynamicColor(bool value) {
+    useDynamicColor.value = value;
+    LocalStorageService.instance
+        .setValue(LocalStorageService.kM3EUseDynamicColor, value);
+  }
+
+  void changeTheme([BuildContext? context]) {
+    final targetContext = context ?? Get.overlayContext ?? Get.context!;
+    showPredictiveM3EModalBottomSheet(
+      context: targetContext,
+      isScrollControlled: true,
+      builder: (sheetContext) => M3EBottomSheet(
+        title: const Text('外观与 M3E 主题'),
+        actions: [
+          IconButton(
+            onPressed: () => Navigator.of(sheetContext).pop(),
+            icon: const Icon(Icons.close),
           ),
         ],
+        child: Obx(() {
+          final colorScheme = Theme.of(sheetContext).colorScheme;
+          final textTheme = Theme.of(sheetContext).textTheme;
+          final currentVariant =
+              M3EThemeBuilder.variantFromIndex(m3eColorVariantIndex.value);
+          return SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '显示模式',
+                  style: textTheme.labelLarge?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                AppStyle.vGap8,
+                SizedBox(
+                  width: double.infinity,
+                  child: M3EToggleButtonGroup(
+                    type: M3EButtonGroupType.connected,
+                    selectedIndex: themeMode.value,
+                    onSelectedIndexChanged: (i) {
+                      if (i != null) setTheme(i);
+                    },
+                    actions: const [
+                      M3EToggleButtonGroupAction(
+                        icon: Icon(Remix.smartphone_line, size: 18),
+                        label: Text('跟随系统'),
+                      ),
+                      M3EToggleButtonGroupAction(
+                        icon: Icon(Remix.sun_line, size: 18),
+                        label: Text('浅色'),
+                      ),
+                      M3EToggleButtonGroupAction(
+                        icon: Icon(Remix.moon_line, size: 18),
+                        label: Text('深色'),
+                      ),
+                    ],
+                  ),
+                ),
+                AppStyle.vGap12,
+                M3ESegmentedColumn(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    SwitchListTile(
+                      value: useDynamicColor.value,
+                      onChanged: setUseDynamicColor,
+                      title: const Text('系统动态取色 (Material You)'),
+                      subtitle: const Text('Android 12+ 优先提取壁纸主色'),
+                    ),
+                  ],
+                ),
+                AppStyle.vGap12,
+                Text(
+                  '主题色板',
+                  style: textTheme.labelLarge?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                AppStyle.vGap8,
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: M3EThemeBuilder.seedPresets.map((preset) {
+                    final selected =
+                        m3eSeedColor.value == preset.colorValue &&
+                            !useDynamicColor.value;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () {
+                        if (useDynamicColor.value) {
+                          setUseDynamicColor(false);
+                        }
+                        setM3ESeedColor(preset.colorValue);
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? colorScheme.secondaryContainer
+                              : colorScheme.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: selected
+                                ? colorScheme.primary
+                                : Colors.transparent,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            M3EContainer(
+                              preset.shape,
+                              width: 24,
+                              height: 24,
+                              color: preset.color,
+                              child: selected
+                                  ? const Icon(
+                                      Icons.check,
+                                      size: 14,
+                                      color: Colors.white,
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                            AppStyle.hGap8,
+                            Text(
+                              preset.name,
+                              style: textTheme.labelLarge?.copyWith(
+                                color: selected
+                                    ? colorScheme.onSecondaryContainer
+                                    : colorScheme.onSurface,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                AppStyle.vGap12,
+                Text(
+                  'M3E 色彩算法风格',
+                  style: textTheme.labelLarge?.copyWith(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                AppStyle.vGap8,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: List.generate(
+                    M3EThemeBuilder.supportedVariants.length,
+                    (idx) {
+                      final variant = M3EThemeBuilder.supportedVariants[idx];
+                      final selected = variant == currentVariant;
+                      return ChoiceChip(
+                        selected: selected,
+                        label: Text(M3EThemeBuilder.variantLabel(variant)),
+                        onSelected: (_) => setM3EColorVariant(idx),
+                      );
+                    },
+                  ),
+                ),
+                AppStyle.vGap12,
+              ],
+            ),
+          );
+        }),
       ),
     );
   }
 
   void setTheme(int i) {
     themeMode.value = i;
-    var mode = ThemeMode.values[i];
+    var mode = legacy.ThemeMode.values[i];
 
     LocalStorageService.instance.setValue(LocalStorageService.kThemeMode, i);
     Get.changeThemeMode(mode);
@@ -420,7 +625,7 @@ class AppSettingsService extends GetxController {
         .setValue(LocalStorageService.kCollectHideComic, value);
   }
 
-  /// Reader volume key page turning
+  /// Reader volume key page turning (legacy fallback)
   RxBool readerVolumeKeyTurnPage = false.obs;
   void setReaderVolumeKeyTurnPage(bool value) {
     if (eInkMode.value && !value) {
@@ -429,6 +634,30 @@ class AppSettingsService extends GetxController {
     readerVolumeKeyTurnPage.value = value;
     LocalStorageService.instance
         .setValue(LocalStorageService.kReaderVolumeKeyTurnPage, value);
+    ReaderVolumeKeyService.instance.setEnabled(value);
+  }
+
+  /// Comic reader volume key page turning
+  RxBool comicReaderVolumeKeyTurnPage = false.obs;
+  void setComicReaderVolumeKeyTurnPage(bool value) {
+    if (eInkMode.value && !value) {
+      value = true;
+    }
+    comicReaderVolumeKeyTurnPage.value = value;
+    LocalStorageService.instance
+        .setValue(LocalStorageService.kComicReaderVolumeKeyTurnPage, value);
+    ReaderVolumeKeyService.instance.setEnabled(value);
+  }
+
+  /// Novel reader volume key page turning
+  RxBool novelReaderVolumeKeyTurnPage = false.obs;
+  void setNovelReaderVolumeKeyTurnPage(bool value) {
+    if (eInkMode.value && !value) {
+      value = true;
+    }
+    novelReaderVolumeKeyTurnPage.value = value;
+    LocalStorageService.instance
+        .setValue(LocalStorageService.kNovelReaderVolumeKeyTurnPage, value);
     ReaderVolumeKeyService.instance.setEnabled(value);
   }
 
@@ -446,6 +675,8 @@ class AppSettingsService extends GetxController {
     setComicReaderPageAnimation(false);
     setNovelReaderPageAnimation(false);
     setReaderVolumeKeyTurnPage(true);
+    setComicReaderVolumeKeyTurnPage(true);
+    setNovelReaderVolumeKeyTurnPage(true);
   }
 
   void setNoFirstRun() {

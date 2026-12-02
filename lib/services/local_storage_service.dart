@@ -63,6 +63,14 @@ class LocalStorageService extends GetxService {
   /// 小说全屏阅读
   static const String kNovelReaderFullScreen = "NovelReaderFullScreen";
 
+  /// 漫画音量键翻页
+  static const String kComicReaderVolumeKeyTurnPage =
+      "ComicReaderVolumeKeyTurnPage";
+
+  /// 小说音量键翻页
+  static const String kNovelReaderVolumeKeyTurnPage =
+      "NovelReaderVolumeKeyTurnPage";
+
   /// 下载是否允许使用流量
   static const String kDownloadAllowCellular = "DownloadAllowCellular";
 
@@ -104,6 +112,21 @@ class LocalStorageService extends GetxService {
 
   /// E-ink display mode
   static const String kEInkMode = "EInkMode";
+
+  /// M3E 种子颜色
+  static const String kM3ESeedColor = "M3ESeedColor";
+
+  /// M3E 色彩风格索引
+  static const String kM3EColorVariant = "M3EColorVariant";
+
+  /// M3E 动态取色
+  static const String kM3EUseDynamicColor = "M3EUseDynamicColor";
+
+  /// 漫画最近搜索历史
+  static const String kComicSearchHistory = "ComicSearchHistory";
+
+  /// 轻小说最近搜索历史
+  static const String kNovelSearchHistory = "NovelSearchHistory";
 
   late Box settingsBox;
   Future init() async {

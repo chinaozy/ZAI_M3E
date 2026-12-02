@@ -1,13 +1,12 @@
 import 'package:easy_refresh/easy_refresh.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
+import 'package:zai_x/widgets/custom_header.dart';
 import 'package:zai_x/widgets/status/app_empty_widget.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
-
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-
-import 'package:get/get.dart';
 
 class PageGridView extends StatelessWidget {
   final BasePageController pageController;
@@ -35,23 +34,23 @@ class PageGridView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(
-      () => Stack(
+    return Obx(() {
+      final listLength = pageController.list.length;
+      final isLoading = pageController.pageLoadding.value;
+      return Stack(
         children: [
-          EasyRefresh(
-            header: const MaterialHeader(),
-            footer: loadMore
-                ? const MaterialFooter(
-                    clamping: false, infiniteOffset: 70, triggerOffset: 70)
-                : null,
+          EasyRefresh.builder(
+            header: const M3ERefreshHeader(),
+            footer: loadMore ? const M3ERefreshFooter() : null,
             controller: pageController.easyRefreshController,
-            refreshOnStart: firstRefresh,
+            refreshOnStart: firstRefresh && listLength == 0,
             onLoad: loadMore ? pageController.loadData : null,
             onRefresh: pageController.refreshData,
-            child: MasonryGridView.count(
+            childBuilder: (context, physics) => MasonryGridView.count(
+              physics: physics,
               padding: padding ?? EdgeInsets.zero,
               controller: pageController.scrollController,
-              itemCount: pageController.list.length,
+              itemCount: listLength,
               itemBuilder: itemBuilder,
               crossAxisCount: crossAxisCount,
               crossAxisSpacing: crossAxisSpacing,
@@ -65,7 +64,8 @@ class PageGridView extends StatelessWidget {
             ),
           ),
           Offstage(
-            offstage: !(showPageLoadding && pageController.pageLoadding.value),
+            offstage: !(isLoading && listLength == 0 &&
+                (showPageLoadding || pageController.currentPage == 1)),
             child: const AppLoaddingWidget(),
           ),
           Offstage(
@@ -77,7 +77,7 @@ class PageGridView extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
+      );
+    });
   }
 }

@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/utils.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
-
-import 'package:lottie/lottie.dart';
 
 class AppErrorWidget extends StatelessWidget {
   final Function()? onRefresh;
@@ -15,46 +14,61 @@ class AppErrorWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     return Center(
-      child: GestureDetector(
-        onTap: () {
-          onRefresh?.call();
-        },
-        child: Padding(
-          padding: AppStyle.edgeInsetsA12,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              LottieBuilder.asset(
-                'assets/lotties/error.json',
-                width: 260,
-                repeat: false,
+      child: Padding(
+        padding: AppStyle.edgeInsetsA24,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            M3EContainer(
+              Shapes.softBurst,
+              width: 96,
+              height: 96,
+              color: colorScheme.errorContainer,
+              child: Icon(
+                Remix.wifi_off_line,
+                size: 40,
+                color: colorScheme.onErrorContainer,
               ),
-              Text(
-                "$errorMsg\r\n点击刷新",
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            AppStyle.vGap12,
+            Text(
+              errorMsg.isEmpty ? "加载遇到一点问题" : errorMsg,
+              textAlign: TextAlign.center,
+              style: textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
               ),
-              Visibility(
-                visible: error != null,
-                child: Padding(
-                  padding: AppStyle.edgeInsetsT12,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      textStyle: Get.textTheme.bodySmall,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
+            ),
+            AppStyle.vGap12,
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                M3EButton.icon(
+                  style: M3EButtonStyle.filled,
+                  size: M3EButtonSize.sm,
+                  onPressed: () => onRefresh?.call(),
+                  icon: const Icon(Remix.refresh_line, size: 18),
+                  label: const Text("点击刷新"),
+                ),
+                if (error != null)
+                  M3EButton.icon(
+                    style: M3EButtonStyle.outlined,
+                    size: M3EButtonSize.sm,
                     onPressed: () {
                       Utils.copyText(
                           "$errorMsg\n${error?.stackTrace?.toString()}");
                       SmartDialog.showToast("已复制详细信息");
                     },
-                    child: const Text("复制详细信息"),
+                    icon: const Icon(Remix.file_copy_line, size: 18),
+                    label: const Text("复制详细信息"),
                   ),
-                ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ),
       ),
     );

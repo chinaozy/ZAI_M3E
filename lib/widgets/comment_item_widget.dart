@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/app/utils.dart';
@@ -64,13 +64,15 @@ class CommentItemWidget extends StatelessWidget {
                 item.parents.isNotEmpty
                     ? Obx(
                         () => expand.value
-                            ? createMasterCommentAll(item.parents)
-                            : createMasterComment(item),
+                            ? createMasterCommentAll(context, item.parents)
+                            : createMasterComment(context, item),
                       )
                     : Container(),
-                Text(
+                SelectableText(
                   item.content,
-                  style: Get.theme.textTheme.bodyMedium,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  scrollPhysics: const NeverScrollableScrollPhysics(),
+                  onTap: () => onTap(item),
                 ),
                 item.images.isNotEmpty
                     ? Padding(
@@ -106,8 +108,9 @@ class CommentItemWidget extends StatelessWidget {
                     Expanded(
                       child: Text(
                         Utils.formatTimestamp(item.createTime),
-                        style:
-                            const TextStyle(color: Colors.grey, fontSize: 12),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
                       ),
                     ),
                     Obx(
@@ -128,10 +131,14 @@ class CommentItemWidget extends StatelessWidget {
                                 padding: AppStyle.edgeInsetsL4,
                                 child: Text(
                                   item.likeAmount.value.toString(),
-                                  style: const TextStyle(
-                                    color: Colors.grey,
-                                    fontSize: 12,
-                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
                                 ),
                               ),
                             ),
@@ -149,12 +156,12 @@ class CommentItemWidget extends StatelessWidget {
     );
   }
 
-  Widget createMasterComment(CommentItem comment) {
+  Widget createMasterComment(BuildContext context, CommentItem comment) {
     var list = comment.parents;
     if (list.isEmpty) return const SizedBox();
     List<Widget> items = [];
     if (list.length > 2) {
-      items.add(createMsterCommentItem(list.first));
+      items.add(createMsterCommentItem(context, list.first));
       items.add(InkWell(
         onTap: () {
           expand.value = true;
@@ -162,21 +169,23 @@ class CommentItemWidget extends StatelessWidget {
         child: Container(
           width: double.infinity,
           decoration: BoxDecoration(
-              color: Colors.grey.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(4)),
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              borderRadius: AppStyle.radius12),
           padding: AppStyle.edgeInsetsA8,
           child: Center(
               child: Text(
             "点击展开${list.length - 2}条评论",
-            style: const TextStyle(fontSize: 12, color: Colors.grey),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
           )),
         ),
       ));
       items.add(AppStyle.vGap8);
-      items.add(createMsterCommentItem(list.last));
+      items.add(createMsterCommentItem(context, list.last));
     } else {
       for (var item in list) {
-        items.add(createMsterCommentItem(item));
+        items.add(createMsterCommentItem(context, item));
       }
     }
     return Column(
@@ -185,9 +194,9 @@ class CommentItemWidget extends StatelessWidget {
     );
   }
 
-  Widget createMasterCommentAll(List<CommentItem> list) {
+  Widget createMasterCommentAll(BuildContext context, List<CommentItem> list) {
     List<Widget> items = list.map<Widget>((item) {
-      return createMsterCommentItem(item);
+      return createMsterCommentItem(context, item);
     }).toList();
 
     return Column(
@@ -196,7 +205,7 @@ class CommentItemWidget extends StatelessWidget {
     );
   }
 
-  Widget createMsterCommentItem(CommentItem item) {
+  Widget createMsterCommentItem(BuildContext context, CommentItem item) {
     return Padding(
       padding: AppStyle.edgeInsetsB8,
       child: InkWell(
@@ -206,29 +215,31 @@ class CommentItemWidget extends StatelessWidget {
         child: Container(
           width: double.infinity,
           decoration: BoxDecoration(
-              color: Colors.grey.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(4)),
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              borderRadius: AppStyle.radius12),
           padding: AppStyle.edgeInsetsA8,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              RichText(
-                text: TextSpan(children: [
+              SelectableText.rich(
+                TextSpan(children: [
                   WidgetSpan(
                     alignment: ui.PlaceholderAlignment.middle,
                     child: InkWell(
                       child: Text(
                         item.nickname,
-                        style:
-                            TextStyle(color: Get.theme.colorScheme.secondary),
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.secondary),
                       ),
                     ),
                   ),
                   TextSpan(
                     text: ": ${item.content}",
-                    style: Get.theme.textTheme.bodyMedium,
+                    style: Theme.of(context).textTheme.bodyMedium,
                   )
                 ]),
+                scrollPhysics: const NeverScrollableScrollPhysics(),
+                onTap: () => onTap(item),
               ),
               item.images.isNotEmpty
                   ? Padding(
