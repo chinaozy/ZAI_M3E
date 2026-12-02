@@ -459,4 +459,25 @@ class ComicRequest {
     }
     return list.map((e) => SearchComicItem.fromWeb(e)).toList();
   }
+
+  /// 根据漫画拼音标识解析漫画ID
+  Future<int?> resolveComicIdByPy(String comicPy) async {
+    var result = await HttpClient.instance.getJson(
+      '/api/v1/comic1/comic/detail',
+      baseUrl: 'https://www.zaimanhua.com',
+      queryParameters: {
+        'comic_py': comicPy,
+      },
+      needLogin: true,
+      checkCode: true,
+    );
+    if (result is Map) {
+      final dynamic rawId = result['comicInfo']?['id'] ?? result['id'];
+      final id = int.tryParse(rawId?.toString() ?? '');
+      if (id != null && id > 0) {
+        return id;
+      }
+    }
+    return null;
+  }
 }
