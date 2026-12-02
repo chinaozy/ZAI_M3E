@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/modules/user/subscribe/news/news_subscribe_controller.dart';
@@ -7,6 +7,7 @@ import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/page_list_view.dart';
+import 'package:zai_x/widgets/shadow_card.dart';
 import 'package:get/get.dart';
 
 class NewsSubscribeView extends StatelessWidget {
@@ -16,19 +17,19 @@ class NewsSubscribeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
     return KeepAliveWrapper(
       child: PageListView(
         pageController: controller,
+        padding: AppStyle.edgeInsetsA12,
         firstRefresh: true,
-        separatorBuilder: (context, i) => Divider(
-          endIndent: 12,
-          indent: 12,
-          color: Colors.grey.withValues(alpha: .2),
-          height: 1,
-        ),
+        separatorBuilder: (context, i) => AppStyle.vGap8,
         itemBuilder: (context, i) {
           var item = controller.list[i];
-          return InkWell(
+          return ShadowCard(
+            radius: 16,
+            color: cs.surfaceContainerLow,
             onTap: () {
               AppNavigator.toNewsDetail(
                 newsId: item.subId.toInt(),
@@ -36,7 +37,7 @@ class NewsSubscribeView extends StatelessWidget {
                 url: item.pageUrl,
               );
             },
-            child: Container(
+            child: Padding(
               padding: AppStyle.edgeInsetsA12,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -45,7 +46,7 @@ class NewsSubscribeView extends StatelessWidget {
                     item.rowPicUrl,
                     width: 100,
                     height: 62,
-                    borderRadius: 4,
+                    borderRadius: 12,
                   ),
                   AppStyle.hGap12,
                   Expanded(
@@ -60,6 +61,10 @@ class NewsSubscribeView extends StatelessWidget {
                               item.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
+                              style: tt.titleSmall?.copyWith(
+                                color: cs.onSurface,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                           Row(
@@ -67,36 +72,35 @@ class NewsSubscribeView extends StatelessWidget {
                             children: <Widget>[
                               Text(
                                 "收藏于${Utils.formatTimestamp(item.subTime.toInt())}",
-                                style: const TextStyle(
-                                    color: Colors.grey, fontSize: 12),
+                                style: tt.labelSmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
                               ),
                               Row(
                                 children: <Widget>[
-                                  const Icon(
+                                  Icon(
                                     Icons.thumb_up,
                                     size: 12.0,
-                                    color: Colors.grey,
+                                    color: cs.onSurfaceVariant,
                                   ),
                                   AppStyle.hGap4,
                                   Text(
                                     item.moodAmount.toString(),
-                                    style: const TextStyle(
-                                      color: Colors.grey,
-                                      fontSize: 12,
+                                    style: tt.labelSmall?.copyWith(
+                                      color: cs.onSurfaceVariant,
                                     ),
                                   ),
                                   AppStyle.hGap8,
-                                  const Icon(
+                                  Icon(
                                     Icons.chat,
                                     size: 12.0,
-                                    color: Colors.grey,
+                                    color: cs.onSurfaceVariant,
                                   ),
                                   AppStyle.hGap4,
                                   Text(
                                     item.commentAmount.toString(),
-                                    style: const TextStyle(
-                                      color: Colors.grey,
-                                      fontSize: 12,
+                                    style: tt.labelSmall?.copyWith(
+                                      color: cs.onSurfaceVariant,
                                     ),
                                   )
                                 ],

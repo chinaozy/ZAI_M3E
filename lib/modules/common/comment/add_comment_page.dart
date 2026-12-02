@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comment/comment_item.dart';
 import 'package:zai_x/modules/common/comment/add_comment_controller.dart';
-import 'package:get/get.dart';
 
 class AddCommentPage extends StatelessWidget {
   final int type;
@@ -21,6 +22,8 @@ class AddCommentPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
         title: const Text("添加评论"),
@@ -32,19 +35,36 @@ class AddCommentPage extends StatelessWidget {
             visible: replyItem != null,
             child: Container(
               decoration: BoxDecoration(
-                color: Colors.grey.withValues(alpha: .2),
-                borderRadius: AppStyle.radius4,
+                color: colorScheme.surfaceContainerHigh,
+                borderRadius: AppStyle.radius16,
               ),
               margin: AppStyle.edgeInsetsB12,
-              padding: AppStyle.edgeInsetsA8,
-              child: Text("${replyItem?.nickname}：${replyItem?.content}"),
+              padding: AppStyle.edgeInsetsA12,
+              child: Text(
+                "${replyItem?.nickname}：${replyItem?.content}",
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ),
           TextField(
             controller: controller.textEditingController,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: "你想说点什么...",
-              border: OutlineInputBorder(),
+              contentPadding: AppStyle.edgeInsetsA12,
+              border: OutlineInputBorder(
+                borderRadius: AppStyle.radius20,
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: AppStyle.radius20,
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: AppStyle.radius20,
+                borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
+              ),
             ),
             onSubmitted: (e) {
               controller.submit();
@@ -54,7 +74,9 @@ class AddCommentPage extends StatelessWidget {
             maxLength: 1000,
           ),
           AppStyle.vGap12,
-          ElevatedButton(
+          M3EButton(
+            style: M3EButtonStyle.filled,
+            size: M3EButtonSize.md,
             onPressed: controller.submit,
             child: const Text("发布"),
           ),

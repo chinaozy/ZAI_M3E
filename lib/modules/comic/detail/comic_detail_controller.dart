@@ -158,9 +158,13 @@ class ComicDetailControler extends BaseController {
     if (detail.value.id == 0) {
       return;
     }
+    final shareUrl = detail.value.comicPy.isNotEmpty
+        ? "https://m.zaimanhua.com/pages/comic/info?name=${detail.value.comicPy}"
+        : "https://m.zaimanhua.com/pages/comic/detail?id=$comicId";
     Utils.share(
-      "http://m.idmzj.com/info/${detail.value.comicPy}.html",
+      shareUrl,
       content: detail.value.title,
+      id: "$comicId",
     );
   }
 

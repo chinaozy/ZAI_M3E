@@ -176,11 +176,11 @@ class UserRequest {
   }
 
   /// 我的小说订阅
-  /// - [page] 页数从0开始
-  /// - [subType] 全部=1，未读=2，已读=3，完结=4
+  /// - [page] 页数从1开始
+  /// - [subType] 全部=0，未读=1，已读=2
   /// - [letter] all=全部
   Future<List<UserSubscribeNovelModel>> novelSubscribes(
-      {required int subType, int page = 0, String letter = "all"}) async {
+      {required int subType, int page = 1, String letter = "all"}) async {
     var list = <UserSubscribeNovelModel>[];
     var result = await HttpClient.instance.getJson(
       '/novel/sub/list',

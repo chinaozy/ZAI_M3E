@@ -4,6 +4,7 @@ import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/app/log.dart';
 import 'package:zai_x/models/comic/recommend_model.dart';
 import 'package:zai_x/modules/comic/home/comic_home_controller.dart';
+import 'package:zai_x/modules/index/index_controller.dart';
 import 'package:zai_x/requests/comic_request.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/services/user_service.dart';
@@ -149,7 +150,11 @@ class ComicRecommendController extends BasePageController<ComicRecommendModel> {
   }
 
   void toMySubscribe() {
-    AppNavigator.toUserSubscribe();
+    if (Get.isRegistered<IndexController>()) {
+      Get.find<IndexController>().openSubscribeTab(type: 0);
+    } else {
+      AppNavigator.toUserSubscribe(type: 0);
+    }
   }
 
   @override

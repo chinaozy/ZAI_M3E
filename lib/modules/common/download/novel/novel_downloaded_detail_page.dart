@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/novel/novel_detail_model.dart';
 import 'package:zai_x/modules/common/download/novel/novel_downloaded_detail_controller.dart';
@@ -23,133 +24,83 @@ class NovelDownloadedDetailPage extends StatelessWidget {
         title: Text(info.novelName),
       ),
       body: ListView.builder(
-        padding: AppStyle.edgeInsetsA12,
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
         itemCount: info.volumes.length,
         itemBuilder: (_, i) {
           var item = info.volumes[i];
-          return _buildChapters(item);
+          return _buildChapters(context, item);
         },
       ),
-      bottomNavigationBar: BottomAppBar(
-        child: SizedBox(
-          height: 48,
-          child: Obx(
-            () => Column(
-              children: [
-                Visibility(
-                  visible: !controller.editMode.value,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            textStyle: const TextStyle(fontSize: 14),
-                          ),
-                          onPressed: controller.setEditMode,
-                          icon: const Icon(
-                            Remix.checkbox_line,
-                            size: 20,
-                          ),
-                          label: const Text("选择"),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            textStyle: const TextStyle(fontSize: 14),
-                          ),
-                          onPressed: controller.toDetail,
-                          icon: const Icon(
-                            Remix.information_line,
-                            size: 20,
-                          ),
-                          label: const Text("详情"),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            textStyle: const TextStyle(fontSize: 14),
-                          ),
-                          onPressed: controller.toAddDownload,
-                          icon: const Icon(
-                            Remix.add_line,
-                            size: 20,
-                          ),
-                          label: const Text("追加"),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            textStyle: const TextStyle(fontSize: 14),
-                          ),
-                          onPressed: controller.read,
-                          icon: const Icon(
-                            Remix.play_line,
-                            size: 20,
-                          ),
-                          label: const Text("阅读"),
-                        ),
-                      ),
-                    ],
-                  ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: Obx(
+        () => M3EHorizontalFloatingToolbar(
+          expanded: true,
+          content: !controller.editMode.value
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    M3EButton.icon(
+                      style: M3EButtonStyle.tonal,
+                      onPressed: controller.setEditMode,
+                      icon: const Icon(Remix.checkbox_line, size: 18),
+                      label: const Text("选择"),
+                    ),
+                    AppStyle.hGap8,
+                    M3EButton.icon(
+                      style: M3EButtonStyle.tonal,
+                      onPressed: controller.toDetail,
+                      icon: const Icon(Remix.information_line, size: 18),
+                      label: const Text("详情"),
+                    ),
+                    AppStyle.hGap8,
+                    M3EButton.icon(
+                      style: M3EButtonStyle.tonal,
+                      onPressed: controller.toAddDownload,
+                      icon: const Icon(Remix.add_line, size: 18),
+                      label: const Text("追加"),
+                    ),
+                    AppStyle.hGap8,
+                    M3EButton.icon(
+                      style: M3EButtonStyle.filled,
+                      onPressed: controller.read,
+                      icon: const Icon(Remix.play_line, size: 18),
+                      label: const Text("阅读"),
+                    ),
+                  ],
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    M3EButton.icon(
+                      style: M3EButtonStyle.tonal,
+                      onPressed: controller.selectAll,
+                      icon: const Icon(Remix.checkbox_line, size: 18),
+                      label: const Text("全选"),
+                    ),
+                    AppStyle.hGap8,
+                    M3EButton.icon(
+                      style: M3EButtonStyle.filled,
+                      onPressed: controller.delete,
+                      icon: const Icon(Remix.delete_bin_line, size: 18),
+                      label: const Text("删除"),
+                    ),
+                    AppStyle.hGap8,
+                    M3EButton.icon(
+                      style: M3EButtonStyle.outlined,
+                      onPressed: controller.exitEditMode,
+                      icon: const Icon(Remix.close_line, size: 18),
+                      label: const Text("取消"),
+                    ),
+                  ],
                 ),
-                Visibility(
-                  visible: controller.editMode.value,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            textStyle: const TextStyle(fontSize: 14),
-                          ),
-                          onPressed: controller.selectAll,
-                          icon: const Icon(
-                            Remix.checkbox_line,
-                            size: 20,
-                          ),
-                          label: const Text("全选"),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            textStyle: const TextStyle(fontSize: 14),
-                          ),
-                          onPressed: controller.delete,
-                          icon: const Icon(
-                            Remix.delete_bin_line,
-                            size: 20,
-                          ),
-                          label: const Text("删除"),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            textStyle: const TextStyle(fontSize: 14),
-                          ),
-                          onPressed: controller.exitEditMode,
-                          icon: const Icon(
-                            Remix.close_line,
-                            size: 20,
-                          ),
-                          label: const Text("取消"),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );
   }
 
-  Widget _buildChapters(NovelDetailVolume item) {
+  Widget _buildChapters(BuildContext context, NovelDetailVolume item) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -159,7 +110,7 @@ class NovelDownloadedDetailPage extends StatelessWidget {
             Expanded(
               child: Text(
                 "${item.volumeName}(共${item.chapters.length}话)",
-                style: Get.textTheme.titleSmall,
+                style: tt.titleSmall,
               ),
             ),
           ]),
@@ -169,8 +120,9 @@ class NovelDownloadedDetailPage extends StatelessWidget {
             shrinkWrap: true,
             padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
-            separatorBuilder: (_, i) => const Divider(
+            separatorBuilder: (_, i) => Divider(
                   height: 1,
+                  color: cs.outlineVariant,
                 ),
             itemBuilder: (_, i) {
               var chapter = item.chapters[i];
@@ -182,10 +134,10 @@ class NovelDownloadedDetailPage extends StatelessWidget {
                           chapter.chapterName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Get.textTheme.bodyMedium!.copyWith(
+                          style: tt.bodyMedium?.copyWith(
                             color: controller.history.value?.chapterId ==
                                     chapter.chapterId
-                                ? Colors.blue
+                                ? cs.primary
                                 : null,
                           ),
                         ),
@@ -202,10 +154,10 @@ class NovelDownloadedDetailPage extends StatelessWidget {
                           chapter.chapterName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Get.textTheme.bodyMedium!.copyWith(
+                          style: tt.bodyMedium?.copyWith(
                             color: controller.history.value?.chapterId ==
                                     chapter.chapterId
-                                ? Colors.blue
+                                ? cs.primary
                                 : null,
                           ),
                         ),

@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/modules/user/login/user_login_controller.dart';
-import 'package:get/get.dart';
 
 class UserLoginDialog extends StatelessWidget {
   final UserLoginController controller = Get.put(UserLoginController());
@@ -9,23 +10,36 @@ class UserLoginDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
     return Dialog(
       shape: RoundedRectangleBorder(
-        borderRadius: AppStyle.radius12,
+        borderRadius: AppStyle.radius28,
       ),
       child: Container(
         constraints: const BoxConstraints(
           maxWidth: 400,
         ),
+        padding: const EdgeInsets.only(bottom: 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              contentPadding: AppStyle.edgeInsetsL12,
-              title: const Text("登录"),
-              trailing: IconButton(
-                onPressed: Get.back,
-                icon: const Icon(Icons.close),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      "登录",
+                      style: textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: Get.back,
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
               ),
             ),
             AppStyle.vGap12,
@@ -38,13 +52,11 @@ class UserLoginDialog extends StatelessWidget {
                 decoration: const InputDecoration(
                   hintText: "请输入用户名/手机号",
                   labelText: "用户名/手机号",
-                  floatingLabelBehavior: FloatingLabelBehavior.always,
-                  contentPadding: AppStyle.edgeInsetsH8,
-                  border: OutlineInputBorder(),
+                  contentPadding: AppStyle.edgeInsetsH16,
                 ),
               ),
             ),
-            AppStyle.vGap24,
+            AppStyle.vGap12,
             Padding(
               padding: AppStyle.edgeInsetsH24,
               child: TextField(
@@ -54,37 +66,31 @@ class UserLoginDialog extends StatelessWidget {
                 decoration: const InputDecoration(
                   hintText: "请输入密码",
                   labelText: "密码",
-                  floatingLabelBehavior: FloatingLabelBehavior.always,
-                  contentPadding: AppStyle.edgeInsetsH8,
-                  border: OutlineInputBorder(),
+                  contentPadding: AppStyle.edgeInsetsH16,
                 ),
                 onSubmitted: (e) {
                   controller.login();
                 },
               ),
             ),
-            AppStyle.vGap12,
-            Container(
-              width: double.infinity,
-              padding: AppStyle.edgeInsetsA12.copyWith(left: 24, right: 24),
+            AppStyle.vGap24,
+            Padding(
+              padding: AppStyle.edgeInsetsH24,
               child: SizedBox(
-                height: 40,
+                width: double.infinity,
                 child: Obx(
-                  () => ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: AppStyle.radius24,
-                      ),
-                    ),
+                  () => M3EButton(
+                    style: M3EButtonStyle.filled,
+                    size: M3EButtonSize.md,
+                    enabled: !controller.loadding.value,
                     onPressed:
                         controller.loadding.value ? null : controller.login,
                     child: controller.loadding.value
                         ? const SizedBox(
-                            width: 24,
-                            height: 24,
+                            width: 22,
+                            height: 22,
                             child: CircularProgressIndicator(
-                              color: Colors.white,
+                              strokeWidth: 2.5,
                             ),
                           )
                         : const Text("登录"),
@@ -92,7 +98,6 @@ class UserLoginDialog extends StatelessWidget {
                 ),
               ),
             ),
-            AppStyle.vGap12,
           ],
         ),
       ),

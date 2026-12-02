@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/modules/comic/home/special/comic_special_controller.dart';
@@ -6,7 +7,6 @@ import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/page_list_view.dart';
 import 'package:zai_x/widgets/shadow_card.dart';
-import 'package:get/get.dart';
 
 class ComicSpecialView extends StatelessWidget {
   final ComicSpecialController controller;
@@ -15,12 +15,14 @@ class ComicSpecialView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
     return KeepAliveWrapper(
       child: PageListView(
         pageController: controller,
         firstRefresh: true,
         showPageLoadding: false,
-        padding: AppStyle.edgeInsetsA12.copyWith(top: 0),
+        padding: AppStyle.edgeInsetsA12.copyWith(top: 6),
         separatorBuilder: (context, i) => AppStyle.vGap12,
         itemBuilder: (context, i) {
           var item = controller.list[i];
@@ -28,7 +30,7 @@ class ComicSpecialView extends StatelessWidget {
             onTap: () {
               controller.toDetail(item);
             },
-            radius: 8,
+            radius: 20,
             child: Column(
               children: [
                 AspectRatio(
@@ -40,15 +42,23 @@ class ComicSpecialView extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: AppStyle.edgeInsetsA8,
+                  padding: AppStyle.edgeInsetsA12,
                   child: Row(
                     children: [
-                      Expanded(child: Text(item.title)),
+                      Expanded(
+                        child: Text(
+                          item.title,
+                          style: textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      AppStyle.hGap8,
                       Text(
                         Utils.formatTimestampToDate(item.createTime),
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey,
+                        style: textTheme.labelMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],

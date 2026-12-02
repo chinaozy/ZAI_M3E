@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/models/db/comic_history.dart';
@@ -16,26 +16,28 @@ class LocalComicHistoryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
     return KeepAliveWrapper(
       child: PageListView(
         pageController: controller,
         firstRefresh: true,
         loadMore: false,
         separatorBuilder: (context, i) => Divider(
-          endIndent: 12,
-          indent: 12,
-          color: Colors.grey.withValues(alpha: .2),
+          endIndent: 16,
+          indent: 16,
+          color: cs.outlineVariant,
           height: 1,
         ),
         itemBuilder: (context, i) {
           var item = controller.list[i];
-          return buildItem(item);
+          return buildItem(item, cs, tt);
         },
       ),
     );
   }
 
-  Widget buildItem(ComicHistory item) {
+  Widget buildItem(ComicHistory item, ColorScheme cs, TextTheme tt) {
     return InkWell(
       onTap: () {
         AppNavigator.toComicDetail(item.comicId);
@@ -49,7 +51,7 @@ class LocalComicHistoryView extends StatelessWidget {
               item.comicCover,
               width: 80,
               height: 110,
-              borderRadius: 4,
+              borderRadius: 10,
             ),
             AppStyle.hGap12,
             Expanded(
@@ -60,14 +62,17 @@ class LocalComicHistoryView extends StatelessWidget {
                     item.comicName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: tt.titleSmall,
                   ),
                   AppStyle.vGap4,
                   Text("看到${item.chapterName} ${item.page}页",
-                      style: const TextStyle(color: Colors.grey, fontSize: 14)),
+                      style:
+                          tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
                   AppStyle.vGap4,
                   Text(
                       "观看于${Utils.formatTimestampMS(item.updateTime.millisecondsSinceEpoch)}",
-                      style: const TextStyle(color: Colors.grey, fontSize: 14)),
+                      style:
+                          tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
                 ],
               ),
             ),

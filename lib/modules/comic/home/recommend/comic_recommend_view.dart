@@ -1,4 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:flutter_swiper_view/flutter_swiper_view.dart';
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comic/recommend_model.dart';
 import 'package:zai_x/modules/comic/home/recommend/comic_recommend_controller.dart';
@@ -7,9 +12,6 @@ import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/page_list_view.dart';
 import 'package:zai_x/widgets/refresh_until_widget.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:flutter_swiper_view/flutter_swiper_view.dart';
-import 'package:get/get.dart';
 
 class ComicRecommendView extends StatelessWidget {
   final ComicRecommendController controller;
@@ -21,7 +23,7 @@ class ComicRecommendView extends StatelessWidget {
     return KeepAliveWrapper(
       child: PageListView(
         pageController: controller,
-        padding: AppStyle.edgeInsetsH12,
+        padding: AppStyle.edgeInsetsH12.copyWith(top: 6, bottom: 16),
         firstRefresh: true,
         loadMore: false,
         showPageLoadding: true,
@@ -29,13 +31,13 @@ class ComicRecommendView extends StatelessWidget {
           var item = controller.list[i];
           //大图推荐
           if (item.categoryId == 95) {
-            return buildBanner(item);
+            return buildBanner(context, item);
           }
           //我的订阅
           if (item.categoryId == 49) {
             return buildCard(
               context,
-              child: buildTreeColumnGridView(item.data),
+              child: buildTreeColumnGridView(context, item.data),
               title: item.title.toString(),
               action: buildShowMore(onTap: controller.toMySubscribe),
             );
@@ -58,7 +60,7 @@ class ComicRecommendView extends StatelessWidget {
             }
             return buildCard(
               context,
-              child: buildTreeColumnGridView(item.data),
+              child: buildTreeColumnGridView(context, item.data),
               title: item.title.toString(),
               action: action,
             );
@@ -74,7 +76,7 @@ class ComicRecommendView extends StatelessWidget {
               item.categoryId == 55) {
             return buildCard(
               context,
-              child: buildTwoColumnGridView(item.data),
+              child: buildTwoColumnGridView(context, item.data),
               title: item.title.toString(),
               action: item.categoryId == 48
                   ? buildShowMore(onTap: controller.toSpecial)
@@ -85,7 +87,7 @@ class ComicRecommendView extends StatelessWidget {
           if (item.categoryId == 51) {
             return buildCard(
               context,
-              child: buildAuthorGridView(item.data),
+              child: buildAuthorGridView(context, item.data),
               title: item.title.toString(),
             );
           }
@@ -93,7 +95,10 @@ class ComicRecommendView extends StatelessWidget {
             context,
             child: Container(
               height: 100,
-              color: Colors.blue,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerLow,
+                borderRadius: AppStyle.radius16,
+              ),
             ),
             title: item.title.toString(),
           );
@@ -108,49 +113,45 @@ class ComicRecommendView extends StatelessWidget {
     required String title,
     Widget? action,
   }) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: AppStyle.edgeInsetsB8,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: AppStyle.radius8,
-        ),
-        child: Column(
-          children: [
-            Row(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(
-                        fontSize: 16, height: 1.0, fontWeight: FontWeight.bold),
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
-                SizedBox(
-                  height: 48,
-                  child: action,
-                ),
+                if (action != null) action,
               ],
             ),
-            child,
-          ],
-        ),
+          ),
+          AppStyle.vGap4,
+          child,
+        ],
       ),
     );
   }
 
   Widget buildShowMore({required Function() onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: const Row(
-        children: [
-          Text(
-            "查看更多",
-            style: TextStyle(fontSize: 14, color: Colors.grey),
-          ),
-          Icon(Icons.chevron_right, size: 18, color: Colors.grey),
-        ],
-      ),
+    return M3EButton.icon(
+      style: M3EButtonStyle.tonal,
+      size: M3EButtonSize.xs,
+      onPressed: onTap,
+      icon: const Icon(Remix.arrow_right_s_line, size: 16),
+      label: const Text("查看更多"),
     );
   }
 
@@ -158,18 +159,26 @@ class ComicRecommendView extends StatelessWidget {
     return RefreshUntilWidget(onRefresh: onRefresh, text: "换一批");
   }
 
-  Widget buildBanner(ComicRecommendModel item) {
+  Widget buildBanner(BuildContext context, ComicRecommendModel item) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     return Padding(
       padding: AppStyle.edgeInsetsB12,
       child: Obx(
         () => ClipRRect(
-          borderRadius: AppStyle.radius4,
+          borderRadius: AppStyle.radius24,
           child: AspectRatio(
             aspectRatio: 75 / 40,
-            child: Swiper(
-              itemWidth: 750,
-              itemHeight: 400,
-              autoplay: !AppSettingsService.instance.eInkMode.value,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (_) => true,
+              child: Swiper(
+                itemWidth: 750,
+                itemHeight: 400,
+                loop: false,
+                physics: const PageScrollPhysics(
+                  parent: ClampingScrollPhysics(),
+                ),
+                autoplay: !AppSettingsService.instance.eInkMode.value,
               itemCount: item.data.length,
               itemBuilder: (_, i) => NetImage(
                 item.data[i].cover,
@@ -184,19 +193,13 @@ class ComicRecommendView extends StatelessWidget {
                   return Align(
                     alignment: Alignment.bottomCenter,
                     child: Container(
-                      padding: const EdgeInsets.only(
-                        left: 8,
-                        right: 12,
-                        top: 4,
-                        bottom: 4,
-                      ),
-                      //color: Colors.black12,
+                      padding: const EdgeInsets.fromLTRB(14, 18, 14, 10),
                       decoration: const BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.bottomCenter,
                           end: Alignment.topCenter,
                           colors: [
-                            Colors.black38,
+                            Colors.black54,
                             Colors.transparent,
                           ],
                         ),
@@ -208,16 +211,31 @@ class ComicRecommendView extends StatelessWidget {
                             child: Text(
                               item.data[config.activeIndex].title,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 14, color: Colors.white),
+                              style: textTheme.titleSmall?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                           AppStyle.hGap8,
-                          PageIndicator(
-                            controller: config.pageController!,
-                            count: config.itemCount,
-                            size: 10,
-                            layout: PageIndicatorLayout.SCALE,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.surface.withValues(alpha: 0.72),
+                              borderRadius: AppStyle.radiusFull,
+                            ),
+                            child: PageIndicator(
+                              controller: config.pageController!,
+                              count: config.itemCount,
+                              size: 8,
+                              color: colorScheme.onSurfaceVariant
+                                  .withValues(alpha: 0.45),
+                              activeColor: colorScheme.primary,
+                              layout: PageIndicatorLayout.SCALE,
+                            ),
                           ),
                         ],
                       ),
@@ -226,31 +244,35 @@ class ComicRecommendView extends StatelessWidget {
                 },
               ),
             ),
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget buildTreeColumnGridView(List<ComicRecommendItemModel> items) {
+  Widget buildTreeColumnGridView(
+      BuildContext context, List<ComicRecommendItemModel> items) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
     return MasonryGridView.count(
       padding: EdgeInsets.zero,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisCount: 3,
       mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
+      crossAxisSpacing: 10,
       itemCount: items.length,
       itemBuilder: (_, i) {
         var item = items[i];
         return InkWell(
           onTap: () => controller.openDetail(item),
-          borderRadius: AppStyle.radius4,
+          borderRadius: AppStyle.radius12,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius: AppStyle.radius4,
+                borderRadius: AppStyle.radius12,
                 child: AspectRatio(
                   aspectRatio: 27 / 36,
                   child: NetImage(
@@ -264,20 +286,24 @@ class ComicRecommendView extends StatelessWidget {
               Text(
                 item.title,
                 maxLines: 1,
-                style: const TextStyle(height: 1.2),
+                style: textTheme.bodyMedium?.copyWith(
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurface,
+                ),
                 overflow: TextOverflow.ellipsis,
               ),
+              const SizedBox(height: 2),
               Text(
                 item.subTitle ?? item.status ?? '',
                 maxLines: 1,
-                style: const TextStyle(
+                style: textTheme.bodySmall?.copyWith(
                   height: 1.2,
-                  fontSize: 12,
-                  color: Colors.grey,
-                  overflow: TextOverflow.ellipsis,
+                  color: colorScheme.onSurfaceVariant,
                 ),
+                overflow: TextOverflow.ellipsis,
               ),
-              AppStyle.vGap8,
+              AppStyle.vGap4,
             ],
           ),
         );
@@ -285,7 +311,10 @@ class ComicRecommendView extends StatelessWidget {
     );
   }
 
-  Widget buildAuthorGridView(List<ComicRecommendItemModel> items) {
+  Widget buildAuthorGridView(
+      BuildContext context, List<ComicRecommendItemModel> items) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
     return MasonryGridView.count(
       padding: EdgeInsets.zero,
       shrinkWrap: true,
@@ -298,25 +327,36 @@ class ComicRecommendView extends StatelessWidget {
         var item = items[i];
         return InkWell(
           onTap: () => controller.openDetail(item),
-          borderRadius: AppStyle.radius8,
-          child: Padding(
+          borderRadius: AppStyle.radius16,
+          child: Container(
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerLow,
+              borderRadius: AppStyle.radius16,
+            ),
             padding: AppStyle.edgeInsetsA12,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                NetImage(
-                  item.cover,
+                M3EContainer(
+                  Shapes.c9SidedCookie,
                   width: 56,
                   height: 56,
-                  borderRadius: 32,
+                  color: colorScheme.primaryContainer,
+                  child: NetImage(
+                    item.cover,
+                    width: 56,
+                    height: 56,
+                    borderRadius: 0,
+                  ),
                 ),
-                Padding(
-                  padding: AppStyle.edgeInsetsV8,
-                  child: Text(
-                    item.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(height: 1.2, fontSize: 12),
+                AppStyle.vGap8,
+                Text(
+                  item.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -327,25 +367,28 @@ class ComicRecommendView extends StatelessWidget {
     );
   }
 
-  Widget buildTwoColumnGridView(List<ComicRecommendItemModel> items) {
+  Widget buildTwoColumnGridView(
+      BuildContext context, List<ComicRecommendItemModel> items) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
     return MasonryGridView.count(
       padding: EdgeInsets.zero,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisCount: 2,
       mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
+      crossAxisSpacing: 10,
       itemCount: items.length,
       itemBuilder: (_, i) {
         var item = items[i];
         return InkWell(
           onTap: () => controller.openDetail(item),
-          borderRadius: AppStyle.radius4,
+          borderRadius: AppStyle.radius16,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius: AppStyle.radius4,
+                borderRadius: AppStyle.radius16,
                 child: AspectRatio(
                   aspectRatio: 32 / 17,
                   child: NetImage(
@@ -361,7 +404,10 @@ class ComicRecommendView extends StatelessWidget {
                   item.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(height: 1.2),
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onSurface,
+                  ),
                 ),
               ),
             ],

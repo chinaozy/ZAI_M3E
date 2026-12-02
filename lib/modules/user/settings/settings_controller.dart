@@ -1,11 +1,13 @@
 import 'package:extended_image/extended_image.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/local_storage_service.dart';
 import 'package:zai_x/services/novel_font_service.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:get/get.dart';
 
 class SettingsController extends GetxController {
   final settings = AppSettingsService.instance;
@@ -56,55 +58,73 @@ class SettingsController extends GetxController {
   }
 
   void setDownloadComicTask() {
+    final values = [0, 1, 2, 3, 4, 5];
     Get.dialog(
-      SimpleDialog(
-        title: const Text("漫画最大任务数"),
-        children: [
-          RadioGroup<int>(
-            groupValue: settings.downloadComicTaskCount.value,
-            onChanged: (e) {
-              Get.back();
-              settings.setDownloadComicTaskCount(e ?? 0);
-            },
-            child: Column(
-              children: [0, 1, 2, 3, 4, 5]
-                  .map(
-                    (e) => RadioListTile<int>(
-                      title: Text(e == 0 ? "无限制" : "$e个"),
-                      value: e,
-                    ),
-                  )
-                  .toList(),
+      Builder(
+        builder: (context) {
+          final colorScheme = Theme.of(context).colorScheme;
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: AppStyle.radius28),
+            title: const Text("漫画最大任务数"),
+            contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            content: M3ESegmentedColumn(
+              outerRadius: 20,
+              innerRadius: 4,
+              gap: 3,
+              padding: EdgeInsets.zero,
+              onTap: (idx) {
+                Get.back();
+                settings.setDownloadComicTaskCount(values[idx]);
+              },
+              children: values.map((e) {
+                final selected = settings.downloadComicTaskCount.value == e;
+                return M3EListItem(
+                  headline: Text(e == 0 ? "无限制" : "$e个"),
+                  trailing: selected
+                      ? Icon(Icons.check_circle, color: colorScheme.primary)
+                      : Icon(Icons.radio_button_unchecked,
+                          color: colorScheme.onSurfaceVariant),
+                );
+              }).toList(),
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 
   void setDownloadNovelTask() {
+    final values = [0, 1, 2, 3, 4, 5];
     Get.dialog(
-      SimpleDialog(
-        title: const Text("小说最大任务数"),
-        children: [
-          RadioGroup<int>(
-            groupValue: settings.downloadNovelTaskCount.value,
-            onChanged: (e) {
-              Get.back();
-              settings.setDownloadNovelTaskCount(e ?? 0);
-            },
-            child: Column(
-              children: [0, 1, 2, 3, 4, 5]
-                  .map(
-                    (e) => RadioListTile<int>(
-                      title: Text(e == 0 ? "无限制" : "$e个"),
-                      value: e,
-                    ),
-                  )
-                  .toList(),
+      Builder(
+        builder: (context) {
+          final colorScheme = Theme.of(context).colorScheme;
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: AppStyle.radius28),
+            title: const Text("小说最大任务数"),
+            contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            content: M3ESegmentedColumn(
+              outerRadius: 20,
+              innerRadius: 4,
+              gap: 3,
+              padding: EdgeInsets.zero,
+              onTap: (idx) {
+                Get.back();
+                settings.setDownloadNovelTaskCount(values[idx]);
+              },
+              children: values.map((e) {
+                final selected = settings.downloadNovelTaskCount.value == e;
+                return M3EListItem(
+                  headline: Text(e == 0 ? "无限制" : "$e个"),
+                  trailing: selected
+                      ? Icon(Icons.check_circle, color: colorScheme.primary)
+                      : Icon(Icons.radio_button_unchecked,
+                          color: colorScheme.onSurfaceVariant),
+                );
+              }).toList(),
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -124,46 +144,80 @@ class SettingsController extends GetxController {
 
   void showNovelReaderFontDialog() {
     Get.dialog(
-      Obx(
-        () => SimpleDialog(
-          title: const Text("选择字体"),
-          children: [
-            RadioListTile<String>(
-              title: const Text("系统默认"),
-              value: '',
-              groupValue: settings.novelReaderFontPath.value,
-              onChanged: (value) async {
-                Get.back();
-                await settings.setNovelReaderFontPath(value ?? '');
-              },
-            ),
-            ...settings.novelReaderFontPaths.map(
-              (path) => RadioListTile<String>(
-                title: Text(NovelFontService.instance.getFontName(path)),
-                controlAffinity: ListTileControlAffinity.leading,
-                secondary: IconButton(
-                  tooltip: "删除字体",
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => deleteNovelReaderFont(path),
+      Builder(
+        builder: (context) {
+          final colorScheme = Theme.of(context).colorScheme;
+          return Obx(
+            () => AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: AppStyle.radius28),
+              title: const Text("选择字体"),
+              contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    M3ESegmentedColumn(
+                      outerRadius: 20,
+                      innerRadius: 4,
+                      gap: 3,
+                      padding: EdgeInsets.zero,
+                      children: [
+                        ListTile(
+                          title: const Text("系统默认"),
+                          trailing: settings.novelReaderFontPath.value.isEmpty
+                              ? Icon(Icons.check_circle,
+                                  color: colorScheme.primary)
+                              : Icon(Icons.radio_button_unchecked,
+                                  color: colorScheme.onSurfaceVariant),
+                          onTap: () async {
+                            Get.back();
+                            await settings.setNovelReaderFontPath('');
+                          },
+                        ),
+                        ...settings.novelReaderFontPaths.map((path) {
+                          final selected =
+                              settings.novelReaderFontPath.value == path;
+                          return ListTile(
+                            title: Text(
+                                NovelFontService.instance.getFontName(path)),
+                            leading: selected
+                                ? Icon(Icons.check_circle,
+                                    color: colorScheme.primary)
+                                : Icon(Icons.radio_button_unchecked,
+                                    color: colorScheme.onSurfaceVariant),
+                            trailing: IconButton(
+                              tooltip: "删除字体",
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => deleteNovelReaderFont(path),
+                            ),
+                            onTap: () async {
+                              Get.back();
+                              await settings.setNovelReaderFontPath(path);
+                            },
+                          );
+                        }),
+                      ],
+                    ),
+                    AppStyle.vGap12,
+                    SizedBox(
+                      width: double.infinity,
+                      child: M3EButton.icon(
+                        style: M3EButtonStyle.tonal,
+                        size: M3EButtonSize.sm,
+                        onPressed: () async {
+                          Get.back();
+                          await pickNovelReaderFont();
+                        },
+                        icon: const Icon(Icons.add),
+                        label: const Text("导入字体"),
+                      ),
+                    ),
+                  ],
                 ),
-                value: path,
-                groupValue: settings.novelReaderFontPath.value,
-                onChanged: (value) async {
-                  Get.back();
-                  await settings.setNovelReaderFontPath(value ?? '');
-                },
               ),
             ),
-            ListTile(
-              leading: const Icon(Icons.add),
-              title: const Text("导入字体"),
-              onTap: () async {
-                Get.back();
-                await pickNovelReaderFont();
-              },
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

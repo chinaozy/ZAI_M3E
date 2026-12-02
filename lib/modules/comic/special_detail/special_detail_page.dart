@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comic/special_detail_model.dart';
@@ -6,10 +9,9 @@ import 'package:zai_x/modules/comic/special_detail/special_detail_controller.dar
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:zai_x/widgets/net_image.dart';
+import 'package:zai_x/widgets/shadow_card.dart';
 import 'package:zai_x/widgets/status/app_error_widget.dart';
 import 'package:zai_x/widgets/status/app_loadding_widget.dart';
-import 'package:get/get.dart';
-import 'package:remixicon/remixicon.dart';
 
 class SpecialDetailPage extends StatelessWidget {
   final int id;
@@ -34,20 +36,16 @@ class SpecialDetailPage extends StatelessWidget {
             Offstage(
               offstage: controller.detail.value == null,
               child: ListView.separated(
-                padding: EdgeInsets.zero,
+                padding: EdgeInsets.fromLTRB(
+                    12, 8, 12, 92 + AppStyle.bottomBarHeight),
                 itemCount: (controller.detail.value?.comics.length ?? 0) + 1,
-                separatorBuilder: (context, i) => Divider(
-                  endIndent: 12,
-                  indent: 12,
-                  color: Colors.grey.withValues(alpha: .2),
-                  height: 1,
-                ),
-                itemBuilder: (_, i) {
+                separatorBuilder: (context, i) => AppStyle.vGap8,
+                itemBuilder: (context, i) {
                   if (i == 0) {
-                    return buildHeader();
+                    return buildHeader(context);
                   }
                   var item = controller.detail.value!.comics[i - 1];
-                  return buildItem(item);
+                  return buildItem(context, item);
                 },
               ),
             ),
@@ -66,69 +64,59 @@ class SpecialDetailPage extends StatelessWidget {
                 ),
               ),
             ),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16 + AppStyle.bottomBarHeight,
+              child: Center(
+                child: M3EHorizontalFloatingToolbar(
+                  expanded: true,
+                  content: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      M3EButton.icon(
+                        style: M3EButtonStyle.text,
+                        size: M3EButtonSize.sm,
+                        onPressed: controller.subscribeAll,
+                        icon: const Icon(Remix.heart_line, size: 18),
+                        label: const Text("订阅全部"),
+                      ),
+                      Obx(
+                        () => M3EButton.icon(
+                          style: M3EButtonStyle.text,
+                          size: M3EButtonSize.sm,
+                          onPressed: controller.comment,
+                          icon: const Icon(Remix.chat_2_line, size: 18),
+                          label: Text(
+                              "评论(${controller.detail.value?.commentAmount ?? 0})"),
+                        ),
+                      ),
+                      M3EButton.icon(
+                        style: M3EButtonStyle.text,
+                        size: M3EButtonSize.sm,
+                        onPressed: controller.share,
+                        icon: const Icon(Remix.share_box_line, size: 18),
+                        label: const Text("分享"),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
-        ),
-      ),
-      bottomNavigationBar: BottomAppBar(
-        child: SizedBox(
-          height: 48,
-          child: Row(
-            children: [
-              Expanded(
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(
-                    textStyle: const TextStyle(fontSize: 14),
-                  ),
-                  onPressed: controller.subscribeAll,
-                  icon: const Icon(
-                    Remix.heart_line,
-                    size: 20,
-                  ),
-                  label: const Text("订阅全部"),
-                ),
-              ),
-              Expanded(
-                child: Obx(
-                  () => TextButton.icon(
-                    style: TextButton.styleFrom(
-                      textStyle: const TextStyle(fontSize: 14),
-                    ),
-                    onPressed: controller.comment,
-                    icon: const Icon(
-                      Remix.chat_2_line,
-                      size: 20,
-                    ),
-                    label: Text(
-                        "评论(${controller.detail.value?.commentAmount ?? 0})"),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: TextButton.icon(
-                  style: TextButton.styleFrom(
-                    textStyle: const TextStyle(fontSize: 14),
-                  ),
-                  onPressed: controller.share,
-                  icon: const Icon(
-                    Remix.share_box_line,
-                    size: 20,
-                  ),
-                  label: const Text("分享"),
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );
   }
 
-  Widget buildItem(ComicSpecialComicModel item) {
-    return InkWell(
+  Widget buildItem(BuildContext context, ComicSpecialComicModel item) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return ShadowCard(
       onTap: () {
         AppNavigator.toComicDetail(item.id);
       },
-      child: Container(
+      child: Padding(
         padding: AppStyle.edgeInsetsA12,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,7 +125,7 @@ class SpecialDetailPage extends StatelessWidget {
               item.cover,
               width: 80,
               height: 110,
-              borderRadius: 4,
+              borderRadius: 12,
             ),
             AppStyle.hGap12,
             Expanded(
@@ -148,73 +136,100 @@ class SpecialDetailPage extends StatelessWidget {
                     item.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                   AppStyle.vGap4,
-                  Text(item.recommendBrief,
-                      style: const TextStyle(color: Colors.grey, fontSize: 14)),
+                  Text(
+                    item.recommendBrief,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.primary,
+                    ),
+                  ),
                   AppStyle.vGap4,
-                  Text(item.recommendReason,
-                      style: const TextStyle(color: Colors.grey, fontSize: 14)),
+                  Text(
+                    item.recommendReason,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),
-            Center(
-              child: Obx(
-                () => UserService.instance.subscribedComicIds.contains(item.id)
-                    ? IconButton(
-                        icon: const Icon(Icons.favorite),
-                        onPressed: () {
-                          UserService.instance.cancelSubscribe(
-                            [item.id],
-                            AppConstant.kTypeComic,
-                          );
-                        },
-                      )
-                    : IconButton(
-                        icon: const Icon(Icons.favorite_border),
-                        onPressed: () {
-                          UserService.instance.addSubscribe(
-                            [item.id],
-                            AppConstant.kTypeComic,
-                          );
-                        },
+            Obx(() {
+              final subscribed =
+                  UserService.instance.subscribedComicIds.contains(item.id);
+              return subscribed
+                  ? IconButton.filledTonal(
+                      icon: Icon(Remix.heart_fill, color: colorScheme.primary),
+                      onPressed: () {
+                        UserService.instance.cancelSubscribe(
+                          [item.id],
+                          AppConstant.kTypeComic,
+                        );
+                      },
+                    )
+                  : IconButton(
+                      icon: Icon(
+                        Remix.heart_line,
+                        color: colorScheme.onSurfaceVariant,
                       ),
-              ),
-            )
+                      onPressed: () {
+                        UserService.instance.addSubscribe(
+                          [item.id],
+                          AppConstant.kTypeComic,
+                        );
+                      },
+                    );
+            }),
           ],
         ),
       ),
     );
   }
 
-  Widget buildHeader() {
+  Widget buildHeader(BuildContext context) {
     if (controller.detail.value == null) {
       return const SizedBox();
     }
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     var detail = controller.detail.value!;
-    return Padding(
-      padding: AppStyle.edgeInsetsA12,
-      child: Column(
-        children: [
-          Container(
-            constraints: const BoxConstraints(
-              maxWidth: 500,
-            ),
-            child: AspectRatio(
-              aspectRatio: 710 / 354,
-              child: NetImage(
-                detail.mobileHeaderPic,
-                borderRadius: 8,
-                width: 710,
-                height: 354,
+    return ShadowCard(
+      radius: 20,
+      color: colorScheme.surfaceContainerLow,
+      child: Padding(
+        padding: AppStyle.edgeInsetsA12,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              constraints: const BoxConstraints(
+                maxWidth: 500,
+              ),
+              child: AspectRatio(
+                aspectRatio: 710 / 354,
+                child: NetImage(
+                  detail.mobileHeaderPic,
+                  borderRadius: 14,
+                  width: 710,
+                  height: 354,
+                ),
               ),
             ),
-          ),
-          AppStyle.vGap12,
-          Text(
-            detail.description,
-          ),
-        ],
+            AppStyle.vGap12,
+            SelectionArea(
+              child: Text(
+                detail.description,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

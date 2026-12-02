@@ -1,12 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/modules/comic/category_detail/category_detail_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/page_grid_view.dart';
+import 'package:zai_x/widgets/predictive_back_widgets.dart';
 import 'package:zai_x/widgets/shadow_card.dart';
-import 'package:get/get.dart';
-import 'package:remixicon/remixicon.dart';
 
 class CategoryDetailPage extends StatelessWidget {
   final int id;
@@ -19,6 +20,8 @@ class CategoryDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
         title: Obx(
@@ -28,16 +31,24 @@ class CategoryDetailPage extends StatelessWidget {
         ),
         actions: [
           Builder(
-            builder: (BuildContext context) => IconButton(
-              icon: const Icon(Remix.filter_line),
+            builder: (BuildContext context) => IconButton.filledTonal(
+              icon: const Icon(Remix.filter_line, size: 20),
+              tooltip: "筛选",
               onPressed: () {
                 Scaffold.of(context).openEndDrawer();
               },
             ),
-          )
+          ),
+          AppStyle.hGap8,
         ],
       ),
-      endDrawer: Drawer(
+      endDrawer: PredictiveBackDrawerWrapper(
+        isEndDrawer: true,
+        child: Drawer(
+          backgroundColor: colorScheme.surfaceContainerLow,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.horizontal(left: Radius.circular(28)),
+        ),
         child: Obx(
           () => SafeArea(
             child: ListView.builder(
@@ -52,7 +63,10 @@ class CategoryDetailPage extends StatelessWidget {
                       padding: AppStyle.edgeInsetsV12,
                       child: Text(
                         item.title,
-                        style: Get.textTheme.titleMedium,
+                        style: textTheme.titleMedium?.copyWith(
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     Wrap(
@@ -60,32 +74,11 @@ class CategoryDetailPage extends StatelessWidget {
                       runSpacing: 8,
                       children: item.items
                           .map(
-                            (x) => OutlinedButton(
-                              style: OutlinedButton.styleFrom(
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                foregroundColor: x.tagId == item.selectId.value
-                                    ? Colors.blue
-                                    : Colors.grey,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                  side: BorderSide(
-                                    color: x.tagId == item.selectId.value
-                                        ? Theme.of(context)
-                                            .colorScheme
-                                            .secondary
-                                        : Colors.transparent,
-                                  ),
-                                ),
-                              ),
-                              child: Text(
-                                x.tagName,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                ),
-                              ),
-                              onPressed: () async {
+                            (x) => FilterChip(
+                              selected: x.tagId == item.selectId.value,
+                              label: Text(x.tagName),
+                              onSelected: (_) {
                                 item.selectId.value = x.tagId;
-
                                 Navigator.pop(context);
                                 controller.refreshData();
                               },
@@ -100,6 +93,7 @@ class CategoryDetailPage extends StatelessWidget {
           ),
         ),
       ),
+      ),
       body: LayoutBuilder(builder: (context, constraints) {
         var count = constraints.maxWidth ~/ 160;
         if (count < 3) count = 3;
@@ -109,14 +103,15 @@ class CategoryDetailPage extends StatelessWidget {
           crossAxisCount: count,
           padding: AppStyle.edgeInsetsA12,
           mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
+          crossAxisSpacing: 10,
           itemBuilder: (context, i) {
             var item = controller.list[i];
+            final isOngoing = item.status == "连载中";
             return ShadowCard(
               onTap: () {
                 AppNavigator.toComicDetail(item.id);
               },
-              radius: 4,
+              radius: 16,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -126,62 +121,65 @@ class CategoryDetailPage extends StatelessWidget {
                         aspectRatio: 27 / 36,
                         child: NetImage(
                           item.cover ?? "",
-                          borderRadius: 4,
+                          borderRadius: 16,
                         ),
                       ),
-                      Positioned(
-                        right: 0,
-                        top: 0,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: item.status == "连载中"
-                                ? Colors.blue
-                                : Colors.orange,
-                            borderRadius: const BorderRadius.only(
-                              topRight: Radius.circular(4),
-                              bottomLeft: Radius.circular(4),
+                      if ((item.status ?? "").isNotEmpty)
+                        Positioned(
+                          right: 6,
+                          top: 6,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: isOngoing
+                                  ? colorScheme.primaryContainer
+                                  : colorScheme.tertiaryContainer,
+                              borderRadius: AppStyle.radiusFull,
                             ),
-                          ),
-                          padding:
-                              AppStyle.edgeInsetsH8.copyWith(top: 2, bottom: 2),
-                          child: Text(
-                            item.status ?? "",
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            child: Text(
+                              item.status ?? "",
+                              style: textTheme.labelSmall?.copyWith(
+                                color: isOngoing
+                                    ? colorScheme.onPrimaryContainer
+                                    : colorScheme.onTertiaryContainer,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
-                      ),
                     ],
                   ),
-                  AppStyle.vGap4,
+                  AppStyle.vGap8,
                   Padding(
-                    padding: AppStyle.edgeInsetsH4,
+                    padding: AppStyle.edgeInsetsH8,
                     child: Text(
                       item.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: textTheme.bodyMedium?.copyWith(
                         height: 1.2,
+                        fontWeight: FontWeight.w600,
+                        color: colorScheme.onSurface,
                       ),
                     ),
                   ),
-                  AppStyle.vGap4,
+                  const SizedBox(height: 2),
                   Padding(
-                    padding: AppStyle.edgeInsetsH4,
+                    padding: AppStyle.edgeInsetsH8,
                     child: Text(
                       item.authors ?? "",
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.grey,
-                        fontSize: 12.0,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
                         height: 1.2,
                       ),
                     ),
                   ),
-                  AppStyle.vGap4,
+                  AppStyle.vGap8,
                 ],
               ),
             );

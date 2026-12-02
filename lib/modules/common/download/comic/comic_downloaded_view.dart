@@ -1,5 +1,5 @@
-import 'package:easy_refresh/easy_refresh.dart';
-import 'package:flutter/material.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 
@@ -13,25 +13,27 @@ class ComicDownloadedView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
     return Obx(
       () => Stack(
         children: [
-          EasyRefresh(
-            header: const MaterialHeader(),
+          M3EPullToRefreshIndicator(
             onRefresh: () async {
               ComicDownloadService.instance.updateDownlaoded();
             },
             child: ListView.separated(
+              padding: const EdgeInsets.symmetric(vertical: 8),
               itemCount: ComicDownloadService.instance.downloaded.length,
               separatorBuilder: (_, i) => Divider(
-                endIndent: 12,
-                indent: 12,
-                color: Colors.grey.withValues(alpha: .2),
+                endIndent: 16,
+                indent: 16,
+                color: cs.outlineVariant,
                 height: 1,
               ),
               itemBuilder: (_, i) {
                 var item = ComicDownloadService.instance.downloaded[i];
-                return buildItem(item);
+                return buildItem(item, cs, tt);
               },
             ),
           ),
@@ -48,7 +50,8 @@ class ComicDownloadedView extends StatelessWidget {
     );
   }
 
-  Widget buildItem(ComicDownloadedItem item) {
+  Widget buildItem(
+      ComicDownloadedItem item, ColorScheme cs, TextTheme tt) {
     return InkWell(
       onTap: () {
         AppNavigator.toComicDownloadDetail(item);
@@ -61,7 +64,7 @@ class ComicDownloadedView extends StatelessWidget {
             NetImage(
               item.comicCover,
               width: 60,
-              borderRadius: 4,
+              borderRadius: 10,
             ),
             AppStyle.hGap12,
             Expanded(
@@ -72,11 +75,12 @@ class ComicDownloadedView extends StatelessWidget {
                     item.comicName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: tt.titleSmall,
                   ),
                   AppStyle.vGap4,
                   Text(
                     "已下载${item.chapterCount}章",
-                    style: const TextStyle(color: Colors.grey, fontSize: 14),
+                    style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
                   ),
                 ],
               ),

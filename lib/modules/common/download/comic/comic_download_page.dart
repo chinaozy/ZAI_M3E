@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/modules/common/download/comic/comic_downloaded_view.dart';
 import 'package:zai_x/modules/common/download/comic/comic_downloading_view.dart';
 import 'package:zai_x/services/comic_download_service.dart';
+import 'package:zai_x/widgets/m3e_pill_tab_bar.dart';
 import 'package:get/get.dart';
 
 class ComicDownloadPage extends StatelessWidget {
@@ -14,27 +15,17 @@ class ComicDownloadPage extends StatelessWidget {
       initialIndex: type,
       child: Scaffold(
         appBar: AppBar(
-          title: Container(
-            alignment: Alignment.center,
-            padding: const EdgeInsets.only(right: 56),
-            child: TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              indicatorSize: TabBarIndicatorSize.label,
-              indicatorColor: Theme.of(context).colorScheme.primary,
-              labelColor: Theme.of(context).colorScheme.primary,
-              unselectedLabelColor:
-                  Get.isDarkMode ? Colors.white70 : Colors.black87,
-              tabs: [
-                const Tab(text: "已完成"),
-                Obx(
-                  () => Tab(
-                      text: ComicDownloadService.instance.taskQueues.isEmpty
-                          ? "下载中"
-                          : "下载中(${ComicDownloadService.instance.taskQueues.length})"),
-                )
-              ],
-            ),
+          title: M3EPillTabBar(
+            tabs: [
+              const Tab(text: "已完成"),
+              Obx(
+                () => Tab(
+                  text: ComicDownloadService.instance.taskQueues.isEmpty
+                      ? "下载中"
+                      : "下载中(${ComicDownloadService.instance.taskQueues.length})",
+                ),
+              ),
+            ],
           ),
         ),
         body: const TabBarView(

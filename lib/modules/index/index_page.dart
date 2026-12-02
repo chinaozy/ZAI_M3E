@@ -1,12 +1,15 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/modules/common/empty_page.dart';
 import 'package:zai_x/modules/index/index_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/routes/app_pages.dart';
-import 'package:get/get.dart';
-import 'package:remixicon/remixicon.dart';
+import 'package:zai_x/services/app_settings_service.dart';
+import 'package:zai_x/widgets/animated_indexed_stack.dart';
+import 'package:zai_x/widgets/predictive_back_widgets.dart';
 
 class IndexPage extends GetView<IndexController> {
   const IndexPage({super.key});
@@ -25,45 +28,45 @@ class IndexPage extends GetView<IndexController> {
   }
 
   Widget _buildNarrow(BuildContext context, Widget indexStack, Widget content) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Stack(
       children: [
         Obx(
           () => Scaffold(
+            backgroundColor: colorScheme.surface,
             body: indexStack,
-            bottomNavigationBar: Theme(
-              data: Theme.of(context).copyWith(
-                splashColor: Colors.transparent,
-              ),
-              child: BottomNavigationBar(
-                currentIndex: controller.index.value,
-                onTap: controller.setIndex,
-                type: BottomNavigationBarType.fixed,
-                showSelectedLabels: false,
-                showUnselectedLabels: false,
-                backgroundColor: Theme.of(context).cardColor,
-                items: const [
-                  BottomNavigationBarItem(
-                    icon: Icon(Remix.bear_smile_line),
-                    activeIcon: Icon(Remix.bear_smile_fill),
-                    label: "漫画",
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Remix.article_line),
-                    activeIcon: Icon(Remix.article_fill),
-                    label: "资讯",
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Remix.book_open_line),
-                    activeIcon: Icon(Remix.book_open_fill),
-                    label: "轻小说",
-                  ),
-                  BottomNavigationBarItem(
-                    icon: Icon(Remix.user_smile_line),
-                    activeIcon: Icon(Remix.user_smile_fill),
-                    label: "我的",
-                  ),
-                ],
-              ),
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: controller.index.value,
+              onDestinationSelected: controller.setIndex,
+              backgroundColor: colorScheme.surfaceContainer,
+              indicatorColor: colorScheme.secondaryContainer,
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Remix.bear_smile_line),
+                  selectedIcon: Icon(Remix.bear_smile_fill),
+                  label: "漫画",
+                ),
+                NavigationDestination(
+                  icon: Icon(Remix.article_line),
+                  selectedIcon: Icon(Remix.article_fill),
+                  label: "资讯",
+                ),
+                NavigationDestination(
+                  icon: Icon(Remix.book_open_line),
+                  selectedIcon: Icon(Remix.book_open_fill),
+                  label: "轻小说",
+                ),
+                NavigationDestination(
+                  icon: Icon(Remix.heart_line),
+                  selectedIcon: Icon(Remix.heart_fill),
+                  label: "我的订阅",
+                ),
+                NavigationDestination(
+                  icon: Icon(Remix.user_smile_line),
+                  selectedIcon: Icon(Remix.user_smile_fill),
+                  label: "我的",
+                ),
+              ],
             ),
           ),
         ),
@@ -78,63 +81,82 @@ class IndexPage extends GetView<IndexController> {
   }
 
   Widget _buildWide(BuildContext context, Widget indexStack, Widget content) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
+      backgroundColor: colorScheme.surfaceContainerLow,
       body: Row(
         children: [
           Obx(
-            () => Padding(
-              padding: const EdgeInsets.only(right: 2),
-              child: NavigationRail(
-                elevation: 2,
-                labelType: NavigationRailLabelType.all,
-                onDestinationSelected: controller.setIndex,
-                selectedIndex: controller.index.value,
-                leading: SizedBox(
-                  height: AppStyle.statusBarHeight,
+            () => NavigationRail(
+              backgroundColor: colorScheme.surfaceContainerLow,
+              labelType: NavigationRailLabelType.all,
+              useIndicator: true,
+              indicatorColor: colorScheme.secondaryContainer,
+              onDestinationSelected: controller.setIndex,
+              selectedIndex: controller.index.value,
+              leading: Padding(
+                padding: EdgeInsets.only(
+                  top: AppStyle.statusBarHeight + 8,
+                  bottom: 12,
                 ),
-                selectedLabelTextStyle: TextStyle(
-                  fontSize: 10,
-                  color: Theme.of(context).colorScheme.secondary,
+                child: M3EContainer(
+                  Shapes.c9SidedCookie,
+                  width: 44,
+                  height: 44,
+                  color: colorScheme.primaryContainer,
+                  child: Icon(
+                    Remix.book_2_fill,
+                    color: colorScheme.onPrimaryContainer,
+                    size: 20,
+                  ),
                 ),
-                unselectedLabelTextStyle: TextStyle(
-                  fontSize: 10,
-                  color: Theme.of(context).textTheme.bodyLarge?.color,
-                ),
-                destinations: const [
-                  NavigationRailDestination(
-                    icon: Icon(Remix.bear_smile_line),
-                    label: Text("漫画"),
-                  ),
-                  NavigationRailDestination(
-                    icon: Icon(Remix.article_line),
-                    label: Text("资讯"),
-                  ),
-                  NavigationRailDestination(
-                    icon: Icon(Remix.book_open_line),
-                    label: Text("轻小说"),
-                  ),
-                  NavigationRailDestination(
-                    icon: Icon(Remix.user_smile_line),
-                    label: Text("我的"),
-                  ),
-                ],
               ),
+              destinations: const [
+                NavigationRailDestination(
+                  icon: Icon(Remix.bear_smile_line),
+                  selectedIcon: Icon(Remix.bear_smile_fill),
+                  label: Text("漫画"),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Remix.article_line),
+                  selectedIcon: Icon(Remix.article_fill),
+                  label: Text("资讯"),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Remix.book_open_line),
+                  selectedIcon: Icon(Remix.book_open_fill),
+                  label: Text("轻小说"),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Remix.heart_line),
+                  selectedIcon: Icon(Remix.heart_fill),
+                  label: Text("我的订阅"),
+                ),
+                NavigationRailDestination(
+                  icon: Icon(Remix.user_smile_line),
+                  selectedIcon: Icon(Remix.user_smile_fill),
+                  label: Text("我的"),
+                ),
+              ],
             ),
           ),
           Container(
-            // constraints: const BoxConstraints(maxWidth: 450),
             width: 450,
             decoration: BoxDecoration(
+              color: colorScheme.surface,
               border: Border(
                 right: BorderSide(
-                  color: Colors.grey.withValues(alpha: .1),
+                  color: colorScheme.outlineVariant.withValues(alpha: 0.35),
                 ),
               ),
             ),
             child: indexStack,
           ),
           Expanded(
-            child: content,
+            child: Container(
+              color: colorScheme.surfaceContainerLowest,
+              child: content,
+            ),
           ),
         ],
       ),
@@ -143,9 +165,12 @@ class IndexPage extends GetView<IndexController> {
 
   Widget _buildIndexStack() {
     return Obx(
-      () => IndexedStack(
+      () => AnimatedIndexedStack(
         key: controller.indexKey,
         index: controller.index.value,
+        duration: AppSettingsService.instance.eInkMode.value
+            ? Duration.zero
+            : const Duration(milliseconds: 220),
         children: controller.pages,
       ),
     );
@@ -153,48 +178,30 @@ class IndexPage extends GetView<IndexController> {
 
   /// 子路由
   Widget _buildContentNavigator() {
-    /// 拦截子路由的返回
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) {
-          if (Navigator.canPop(Get.context!)) {
-            Get.back();
-            return;
-          } else if (AppNavigator.subNavigatorKey!.currentState!.canPop()) {
+    /// 仅当子路由存在且顶层无模态页/抽屉时由子路由消费返回；其余情况放行系统级返回
+    return Obx(
+      () => PopScope(
+        canPop: !controller.showContent.value ||
+            AppNavigator.hasRootOverlay ||
+            AppNavigator.hasOpenDrawer,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop &&
+              AppNavigator.subNavigatorKey?.currentState?.canPop() == true) {
             AppNavigator.subNavigatorKey!.currentState!.pop();
-            return;
           }
-
-          if (controller.doubleClickExit) {
-            controller.doubleClickTimer?.cancel();
-            SystemNavigator.pop();
-            return;
-          }
-          controller.setDoubleExitFlag();
-        }
-      },
-      // onWillPop: () async {
-      //   if (Navigator.canPop(Get.context!)) {
-      //     return true;
-      //   }
-      //   if (AppNavigator.subNavigatorKey!.currentState!.canPop()) {
-      //     AppNavigator.subNavigatorKey!.currentState!.pop();
-      //     return false;
-      //   }
-      //   return true;
-      // },
-      child: ClipRect(
-        child: Navigator(
-          key: AppNavigator.subNavigatorKey,
-          initialRoute: '/',
-          onUnknownRoute: (settings) => GetPageRoute(
-            page: () => const EmptyPage(),
+        },
+        child: ClipRect(
+          child: Navigator(
+            key: AppNavigator.subNavigatorKey,
+            initialRoute: '/',
+            onUnknownRoute: (settings) => M3EGetPageRoute(
+              page: () => const EmptyPage(),
+            ),
+            observers: [
+              SubNavigatorObserver(),
+            ],
+            onGenerateRoute: AppPages.generateSubRoute,
           ),
-          observers: [
-            SubNavigatorObserver(),
-          ],
-          onGenerateRoute: AppPages.generateSubRoute,
         ),
       ),
     );

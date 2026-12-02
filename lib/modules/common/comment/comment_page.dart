@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/modules/common/comment/comment_list_view.dart';
 import 'package:zai_x/routes/app_navigator.dart';
-import 'package:get/get.dart';
+import 'package:zai_x/widgets/m3e_pill_tab_bar.dart';
 
 class CommentPage extends StatelessWidget {
   final int objId;
@@ -15,22 +15,11 @@ class CommentPage extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: Container(
-            alignment: Alignment.center,
-            child: TabBar(
-              isScrollable: true,
-              labelPadding: AppStyle.edgeInsetsH24,
-              tabAlignment: TabAlignment.start,
-              indicatorSize: TabBarIndicatorSize.label,
-              indicatorColor: Theme.of(context).colorScheme.primary,
-              labelColor: Theme.of(context).colorScheme.primary,
-              unselectedLabelColor:
-                  Get.isDarkMode ? Colors.white70 : Colors.black87,
-              tabs: const [
-                Tab(text: "最新评论"),
-                Tab(text: "热门评论"),
-              ],
-            ),
+          title: const M3EPillTabBar(
+            tabs: [
+              Tab(text: "最新评论"),
+              Tab(text: "热门评论"),
+            ],
           ),
         ),
         body: TabBarView(
@@ -39,11 +28,12 @@ class CommentPage extends StatelessWidget {
             CommentListView(objId: objId, type: type, isHot: true),
           ],
         ),
-        floatingActionButton: FloatingActionButton(
+        floatingActionButton: M3EFab(
+          tooltip: "发布评论",
           onPressed: () {
             AppNavigator.toAddComment(objId: objId, type: type);
           },
-          child: const Icon(Icons.add),
+          icon: const Icon(Icons.add),
         ),
       ),
     );

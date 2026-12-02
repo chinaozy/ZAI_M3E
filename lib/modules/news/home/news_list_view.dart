@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_swiper_view/flutter_swiper_view.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/models/news/news_tag_model.dart';
@@ -8,8 +10,7 @@ import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/page_list_view.dart';
-import 'package:flutter_swiper_view/flutter_swiper_view.dart';
-import 'package:get/get.dart';
+import 'package:zai_x/widgets/shadow_card.dart';
 
 class NewsListView extends StatelessWidget {
   final NewsTagModel tag;
@@ -19,20 +20,18 @@ class NewsListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     return KeepAliveWrapper(
       child: PageListView(
         pageController: controller,
+        padding: AppStyle.edgeInsetsH12.copyWith(top: 6, bottom: 16),
         firstRefresh: true,
-        separatorBuilder: (context, i) => Divider(
-          endIndent: 12,
-          indent: 12,
-          color: Colors.grey.withValues(alpha: .2),
-          height: 1,
-        ),
-        header: tag.id == 0 ? buildBanner() : null,
+        separatorBuilder: (context, i) => AppStyle.vGap8,
+        header: tag.id == 0 ? buildBanner(context) : null,
         itemBuilder: (context, i) {
           var item = controller.list[i];
-          return InkWell(
+          return ShadowCard(
             onTap: () {
               AppNavigator.toNewsDetail(
                 newsId: item.articleId.toInt(),
@@ -40,21 +39,21 @@ class NewsListView extends StatelessWidget {
                 url: item.pageUrl ?? "",
               );
             },
-            child: Container(
+            child: Padding(
               padding: AppStyle.edgeInsetsA12,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   NetImage(
                     item.rowPicUrl ?? "",
-                    width: 100,
-                    height: 62,
-                    borderRadius: 4,
+                    width: 108,
+                    height: 68,
+                    borderRadius: 12,
                   ),
                   AppStyle.hGap12,
                   Expanded(
                     child: SizedBox(
-                      height: 62,
+                      height: 68,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -64,49 +63,18 @@ class NewsListView extends StatelessWidget {
                               item.title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: colorScheme.onSurface,
+                              ),
                             ),
                           ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: <Widget>[
-                              Text(
-                                Utils.formatTimestamp(item.createTime ?? 0),
-                                style: const TextStyle(
-                                    color: Colors.grey, fontSize: 12),
-                              ),
-                              // Row(
-                              //   children: <Widget>[
-                              //     const Icon(
-                              //       Icons.thumb_up,
-                              //       size: 12.0,
-                              //       color: Colors.grey,
-                              //     ),
-                              //     AppStyle.hGap4,
-                              //     Text(
-                              //       item.moodAmount.toString(),
-                              //       style: const TextStyle(
-                              //         color: Colors.grey,
-                              //         fontSize: 12,
-                              //       ),
-                              //     ),
-                              //     AppStyle.hGap8,
-                              //     const Icon(
-                              //       Icons.chat,
-                              //       size: 12.0,
-                              //       color: Colors.grey,
-                              //     ),
-                              //     AppStyle.hGap4,
-                              //     Text(
-                              //       item.commentAmount.toString(),
-                              //       style: const TextStyle(
-                              //         color: Colors.grey,
-                              //         fontSize: 12,
-                              //       ),
-                              //     )
-                              //   ],
-                              // )
-                            ],
-                          )
+                          Text(
+                            Utils.formatTimestamp(item.createTime ?? 0),
+                            style: textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -120,20 +88,28 @@ class NewsListView extends StatelessWidget {
     );
   }
 
-  Widget buildBanner() {
+  Widget buildBanner(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     return Padding(
-      padding: AppStyle.edgeInsetsH12.copyWith(bottom: 4),
+      padding: AppStyle.edgeInsetsB12,
       child: Obx(
         () => ClipRRect(
-          borderRadius: AppStyle.radius4,
+          borderRadius: AppStyle.radius24,
           child: AspectRatio(
             aspectRatio: 75 / 40,
             child: controller.banners.isEmpty
                 ? const SizedBox()
-                : Swiper(
-                    itemWidth: 750,
-                    itemHeight: 400,
-                    autoplay: !AppSettingsService.instance.eInkMode.value,
+                : NotificationListener<ScrollNotification>(
+                    onNotification: (_) => true,
+                    child: Swiper(
+                      itemWidth: 750,
+                      itemHeight: 400,
+                      loop: false,
+                      physics: const PageScrollPhysics(
+                        parent: ClampingScrollPhysics(),
+                      ),
+                      autoplay: !AppSettingsService.instance.eInkMode.value,
                     itemCount: controller.banners.length,
                     onTap: (i) {
                       controller.openBanner(controller.banners[i]);
@@ -149,19 +125,13 @@ class NewsListView extends StatelessWidget {
                         return Align(
                           alignment: Alignment.bottomCenter,
                           child: Container(
-                            padding: const EdgeInsets.only(
-                              left: 8,
-                              right: 12,
-                              top: 4,
-                              bottom: 4,
-                            ),
-                            //color: Colors.black12,
+                            padding: const EdgeInsets.fromLTRB(14, 18, 14, 10),
                             decoration: const BoxDecoration(
                               gradient: LinearGradient(
                                 begin: Alignment.bottomCenter,
                                 end: Alignment.topCenter,
                                 colors: [
-                                  Colors.black38,
+                                  Colors.black54,
                                   Colors.transparent,
                                 ],
                               ),
@@ -174,22 +144,39 @@ class NewsListView extends StatelessWidget {
                                     controller
                                         .banners[config.activeIndex].title,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        fontSize: 14, color: Colors.white),
+                                    style: textTheme.titleSmall?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
                                 AppStyle.hGap8,
-                                PageIndicator(
-                                  controller: config.pageController!,
-                                  count: config.itemCount,
-                                  size: 10,
-                                  layout: PageIndicatorLayout.SCALE,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.surface
+                                        .withValues(alpha: 0.72),
+                                    borderRadius: AppStyle.radiusFull,
+                                  ),
+                                  child: PageIndicator(
+                                    controller: config.pageController!,
+                                    count: config.itemCount,
+                                    size: 8,
+                                    color: colorScheme.onSurfaceVariant
+                                        .withValues(alpha: 0.45),
+                                    activeColor: colorScheme.primary,
+                                    layout: PageIndicatorLayout.SCALE,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
                         );
                       },
+                    ),
                     ),
                   ),
           ),

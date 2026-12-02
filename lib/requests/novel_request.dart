@@ -24,6 +24,42 @@ class NovelRequest {
     return list;
   }
 
+  /// 轻小说首页-我的订阅
+  Future<NovelRecommendModel> recommendSubscribe() async {
+    var result = await HttpClient.instance.getJson(
+      '/novel/sub/list',
+      needLogin: true,
+      checkCode: true,
+      queryParameters: {
+        "firstLetter": "",
+        "page": 0,
+        "size": 3,
+      },
+    );
+    var list = <NovelRecommendItemModel>[];
+    for (var item in (result["subList"] ?? const [])) {
+      final map = Map<String, dynamic>.from(item as Map);
+      final id = map["id"] as int? ?? 0;
+      list.add(
+        NovelRecommendItemModel(
+          id: id,
+          objId: id,
+          cover: map["cover"]?.toString() ?? "",
+          title: (map["title"] ?? map["name"] ?? "").toString(),
+          subTitle: map["last_update_chapter_name"]?.toString(),
+          type: 2,
+          status: map["status"]?.toString(),
+        ),
+      );
+    }
+    return NovelRecommendModel(
+      categoryId: 49,
+      title: "我的订阅",
+      sort: 0,
+      data: list,
+    );
+  }
+
   /// 轻小说-更新
   /// - [page] 页数从0开始
   Future<List<NovelLatestModel>> latest({int page = 1}) async {

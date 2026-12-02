@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comic/detail_info.dart';
 import 'package:zai_x/modules/common/download/comic/comic_downloaded_detail_controller.dart';
@@ -24,133 +25,83 @@ class ComicDownloadedDetailPage extends StatelessWidget {
         title: Text(info.comicName),
       ),
       body: ListView.builder(
-        padding: AppStyle.edgeInsetsA12,
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
         itemCount: info.volumes.length,
         itemBuilder: (_, i) {
           var item = info.volumes[i];
-          return _buildChapters(item);
+          return _buildChapters(context, item);
         },
       ),
-      bottomNavigationBar: BottomAppBar(
-        child: SizedBox(
-          height: 48,
-          child: Obx(
-            () => Column(
-              children: [
-                Visibility(
-                  visible: !controller.editMode.value,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            textStyle: const TextStyle(fontSize: 14),
-                          ),
-                          onPressed: controller.setEditMode,
-                          icon: const Icon(
-                            Remix.checkbox_line,
-                            size: 20,
-                          ),
-                          label: const Text("选择"),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            textStyle: const TextStyle(fontSize: 14),
-                          ),
-                          onPressed: controller.toDetail,
-                          icon: const Icon(
-                            Remix.information_line,
-                            size: 20,
-                          ),
-                          label: const Text("详情"),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            textStyle: const TextStyle(fontSize: 14),
-                          ),
-                          onPressed: controller.toAddDownload,
-                          icon: const Icon(
-                            Remix.add_line,
-                            size: 20,
-                          ),
-                          label: const Text("追加"),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            textStyle: const TextStyle(fontSize: 14),
-                          ),
-                          onPressed: controller.read,
-                          icon: const Icon(
-                            Remix.play_line,
-                            size: 20,
-                          ),
-                          label: const Text("阅读"),
-                        ),
-                      ),
-                    ],
-                  ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: Obx(
+        () => M3EHorizontalFloatingToolbar(
+          expanded: true,
+          content: !controller.editMode.value
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    M3EButton.icon(
+                      style: M3EButtonStyle.tonal,
+                      onPressed: controller.setEditMode,
+                      icon: const Icon(Remix.checkbox_line, size: 18),
+                      label: const Text("选择"),
+                    ),
+                    AppStyle.hGap8,
+                    M3EButton.icon(
+                      style: M3EButtonStyle.tonal,
+                      onPressed: controller.toDetail,
+                      icon: const Icon(Remix.information_line, size: 18),
+                      label: const Text("详情"),
+                    ),
+                    AppStyle.hGap8,
+                    M3EButton.icon(
+                      style: M3EButtonStyle.tonal,
+                      onPressed: controller.toAddDownload,
+                      icon: const Icon(Remix.add_line, size: 18),
+                      label: const Text("追加"),
+                    ),
+                    AppStyle.hGap8,
+                    M3EButton.icon(
+                      style: M3EButtonStyle.filled,
+                      onPressed: controller.read,
+                      icon: const Icon(Remix.play_line, size: 18),
+                      label: const Text("阅读"),
+                    ),
+                  ],
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    M3EButton.icon(
+                      style: M3EButtonStyle.tonal,
+                      onPressed: controller.selectAll,
+                      icon: const Icon(Remix.checkbox_line, size: 18),
+                      label: const Text("全选"),
+                    ),
+                    AppStyle.hGap8,
+                    M3EButton.icon(
+                      style: M3EButtonStyle.filled,
+                      onPressed: controller.delete,
+                      icon: const Icon(Remix.delete_bin_line, size: 18),
+                      label: const Text("删除"),
+                    ),
+                    AppStyle.hGap8,
+                    M3EButton.icon(
+                      style: M3EButtonStyle.outlined,
+                      onPressed: controller.exitEditMode,
+                      icon: const Icon(Remix.close_line, size: 18),
+                      label: const Text("取消"),
+                    ),
+                  ],
                 ),
-                Visibility(
-                  visible: controller.editMode.value,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            textStyle: const TextStyle(fontSize: 14),
-                          ),
-                          onPressed: controller.selectAll,
-                          icon: const Icon(
-                            Remix.checkbox_line,
-                            size: 20,
-                          ),
-                          label: const Text("全选"),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            textStyle: const TextStyle(fontSize: 14),
-                          ),
-                          onPressed: controller.delete,
-                          icon: const Icon(
-                            Remix.delete_bin_line,
-                            size: 20,
-                          ),
-                          label: const Text("删除"),
-                        ),
-                      ),
-                      Expanded(
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            textStyle: const TextStyle(fontSize: 14),
-                          ),
-                          onPressed: controller.exitEditMode,
-                          icon: const Icon(
-                            Remix.close_line,
-                            size: 20,
-                          ),
-                          label: const Text("取消"),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );
   }
 
-  Widget _buildChapters(ComicDetailVolume item) {
+  Widget _buildChapters(BuildContext context, ComicDetailVolume item) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
     return Obx(
       () => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -162,38 +113,28 @@ class ComicDownloadedDetailPage extends StatelessWidget {
                 Expanded(
                   child: Text(
                     "${item.title}(共${item.chapters.length}话)",
-                    style: Get.textTheme.titleSmall,
+                    style: tt.titleSmall,
                   ),
                 ),
                 item.sortType.value == 1
-                    ? TextButton.icon(
-                        style: TextButton.styleFrom(
-                          textStyle: const TextStyle(fontSize: 14),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
+                    ? M3EButton.icon(
+                        style: M3EButtonStyle.text,
+                        size: M3EButtonSize.xs,
                         onPressed: () {
                           item.sortType.value = 0;
                           item.sort();
                         },
-                        icon: const Icon(
-                          Remix.sort_asc,
-                          size: 20,
-                        ),
+                        icon: const Icon(Remix.sort_asc, size: 18),
                         label: const Text("升序"),
                       )
-                    : TextButton.icon(
-                        style: TextButton.styleFrom(
-                          textStyle: const TextStyle(fontSize: 14),
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
+                    : M3EButton.icon(
+                        style: M3EButtonStyle.text,
+                        size: M3EButtonSize.xs,
                         onPressed: () {
                           item.sortType.value = 1;
                           item.sort();
                         },
-                        icon: const Icon(
-                          Remix.sort_desc,
-                          size: 20,
-                        ),
+                        icon: const Icon(Remix.sort_desc, size: 18),
                         label: const Text("倒序"),
                       ),
               ],
@@ -217,7 +158,7 @@ class ComicDownloadedDetailPage extends StatelessWidget {
                       message: "展开全部章节",
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.grey,
+                          foregroundColor: cs.onSurfaceVariant,
                           textStyle: const TextStyle(fontSize: 14),
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           minimumSize: const Size.fromHeight(40),
@@ -239,10 +180,15 @@ class ComicDownloadedDetailPage extends StatelessWidget {
                               style: OutlinedButton.styleFrom(
                                 foregroundColor:
                                     controller.selectItems.contains(chapter)
-                                        ? Colors.blue
-                                        : Get.textTheme.bodyMedium!.color,
+                                        ? cs.primary
+                                        : cs.onSurface,
+                                backgroundColor:
+                                    controller.selectItems.contains(chapter)
+                                        ? cs.primaryContainer
+                                            .withValues(alpha: 0.4)
+                                        : null,
                                 side: controller.selectItems.contains(chapter)
-                                    ? const BorderSide(color: Colors.blue)
+                                    ? BorderSide(color: cs.primary)
                                     : null,
                                 textStyle: const TextStyle(fontSize: 14),
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -261,8 +207,12 @@ class ComicDownloadedDetailPage extends StatelessWidget {
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: item.chapters[i].chapterId ==
                                         controller.history.value?.chapterId
-                                    ? Colors.blue
-                                    : Get.textTheme.bodyMedium!.color,
+                                    ? cs.primary
+                                    : cs.onSurface,
+                                side: item.chapters[i].chapterId ==
+                                        controller.history.value?.chapterId
+                                    ? BorderSide(color: cs.primary)
+                                    : null,
                                 textStyle: const TextStyle(fontSize: 14),
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                 minimumSize: const Size.fromHeight(40),

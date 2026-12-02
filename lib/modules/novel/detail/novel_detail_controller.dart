@@ -137,8 +137,9 @@ class NovelDetailControler extends BaseController {
   ///  分享
   void share() {
     Utils.share(
-      "http://q.idmzj.com/$novelId/index.shtml",
+      "https://m.zaimanhua.com/pages/qing/detail?id=$novelId",
       content: detail.value.name,
+      id: "$novelId",
     );
   }
 

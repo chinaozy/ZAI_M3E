@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:zai_x/app/app_style.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/modules/user/history/comic/comic_history_view.dart';
 import 'package:zai_x/modules/user/history/novel/novel_history_view.dart';
 import 'package:zai_x/modules/user/history/user_history_controller.dart';
+import 'package:zai_x/widgets/m3e_pill_tab_bar.dart';
 import 'package:get/get.dart';
 
 class UserHistoryPage extends StatelessWidget {
@@ -18,23 +18,12 @@ class UserHistoryPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Container(
-          alignment: Alignment.center,
-          padding: const EdgeInsets.only(right: 56),
-          child: TabBar(
-            controller: controller.tabController,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            labelPadding: AppStyle.edgeInsetsH24,
-            indicatorColor: Theme.of(context).colorScheme.primary,
-            labelColor: Theme.of(context).colorScheme.primary,
-            unselectedLabelColor:
-                Get.isDarkMode ? Colors.white70 : Colors.black87,
-            tabs: const [
-              Tab(text: "漫画记录"),
-              Tab(text: "小说记录"),
-            ],
-          ),
+        title: M3EPillTabBar(
+          controller: controller.tabController,
+          tabs: const [
+            Tab(text: "漫画记录"),
+            Tab(text: "小说记录"),
+          ],
         ),
       ),
       body: TabBarView(

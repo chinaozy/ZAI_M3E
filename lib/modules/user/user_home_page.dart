@@ -1,363 +1,420 @@
-import 'package:easy_refresh/easy_refresh.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:zai_x/app/app_color.dart';
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:remixicon/remixicon.dart';
+import 'package:url_launcher/url_launcher_string.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/dialog_utils.dart';
+import 'package:zai_x/app/m3e_theme.dart';
 import 'package:zai_x/modules/user/user_home_controller.dart';
+import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/comic_download_service.dart';
 import 'package:zai_x/services/novel_download_service.dart';
 import 'package:zai_x/services/user_service.dart';
+import 'package:zai_x/widgets/shadow_card.dart';
 import 'package:zai_x/widgets/user_photo.dart';
-import 'package:get/get.dart';
-import 'package:remixicon/remixicon.dart';
-import 'package:url_launcher/url_launcher_string.dart';
 
 class UserHomePage extends GetView<UserHomeController> {
   const UserHomePage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final textTheme = theme.textTheme;
+    final isDark = theme.brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: Get.isDarkMode ? Colors.black : AppColor.backgroundColor,
+      backgroundColor: colorScheme.surface,
       body: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: Get.isDarkMode
+        value: isDark
             ? SystemUiOverlayStyle.light.copyWith(
+                statusBarColor: Colors.transparent,
                 systemNavigationBarColor: Colors.transparent,
               )
             : SystemUiOverlayStyle.dark.copyWith(
+                statusBarColor: Colors.transparent,
                 systemNavigationBarColor: Colors.transparent,
               ),
         child: SafeArea(
-          child: EasyRefresh(
-            header: const MaterialHeader(),
+          child: M3EPullToRefreshIndicator(
             onRefresh: UserService.instance.refreshProfile,
             child: ListView(
-              padding: AppStyle.edgeInsetsA4,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: AppStyle.edgeInsetsH12.copyWith(top: 12, bottom: 24),
               children: [
-                AppStyle.vGap12,
-                // 用户名、头像
+                // 用户名片卡
+                Obx(
+                  () => ShadowCard(
+                    radius: 24,
+                    color: colorScheme.surfaceContainerLow,
+                    onTap: UserService.instance.logined.value
+                        ? null
+                        : controller.login,
+                    child: Padding(
+                      padding: AppStyle.edgeInsetsA12.copyWith(
+                        left: 16,
+                        right: 12,
+                        top: 16,
+                        bottom: 16,
+                      ),
+                      child: UserService.instance.logined.value
+                          ? Row(
+                              children: [
+                                UserPhoto(
+                                  url: UserService.instance.photo,
+                                  size: 56,
+                                  shape: Shapes.c9SidedCookie,
+                                ),
+                                AppStyle.hGap12,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Wrap(
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        spacing: 6,
+                                        children: [
+                                          Text(
+                                            UserService.instance.userProfile
+                                                    .value?.nickname ??
+                                                UserService.instance.nickname,
+                                            style:
+                                                textTheme.titleMedium?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: colorScheme.onSurface,
+                                            ),
+                                          ),
+                                          if (UserService
+                                                  .instance
+                                                  .userProfile
+                                                  .value
+                                                  ?.userfeeinfo
+                                                  ?.isVip ??
+                                              false)
+                                            Image.asset(
+                                              "assets/images/vip.png",
+                                              height: 16,
+                                            ),
+                                          if (UserService.instance.userProfile
+                                                  .value?.userLevel !=
+                                              null)
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 7,
+                                                vertical: 2,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: colorScheme
+                                                    .secondaryContainer,
+                                                borderRadius:
+                                                    AppStyle.radiusFull,
+                                              ),
+                                              child: Text(
+                                                "Lv.${UserService.instance.userProfile.value!.userLevel}",
+                                                style: textTheme.labelSmall
+                                                    ?.copyWith(
+                                                  color: colorScheme
+                                                      .onSecondaryContainer,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      AppStyle.vGap4,
+                                      Text(
+                                        UserService.instance.isVip
+                                            ? UserService.instance.vipInfo
+                                            : UserService.instance.sign,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.bodySmall?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                IconButton.filledTonal(
+                                  tooltip: "退出登录",
+                                  onPressed: controller.logout,
+                                  icon: const Icon(Remix.logout_box_r_line,
+                                      size: 20),
+                                ),
+                              ],
+                            )
+                          : Row(
+                              children: [
+                                const UserPhoto(
+                                  url: "",
+                                  size: 56,
+                                  shape: Shapes.c9SidedCookie,
+                                ),
+                                AppStyle.hGap12,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        "未登录",
+                                        style: textTheme.titleMedium?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: colorScheme.onSurface,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        "点击前往登录，同步订阅与阅读记录",
+                                        style: textTheme.bodySmall?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                M3EButton(
+                                  style: M3EButtonStyle.tonal,
+                                  size: M3EButtonSize.xs,
+                                  onPressed: controller.login,
+                                  child: const Text("登录"),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+
+                // 账号功能组（登录后可见）
                 Obx(
                   () => Visibility(
                     visible: UserService.instance.logined.value,
-                    child: ListTile(
-                      leading: UserPhoto(
-                        url: UserService.instance.photo,
-                        size: 48,
+                    child: Padding(
+                      padding: AppStyle.edgeInsetsT12,
+                      child: M3ESegmentedColumn(
+                        outerRadius: 24,
+                        innerRadius: 4,
+                        gap: 3,
+                        padding: EdgeInsets.zero,
+                        onTap: (index) {
+                          if (index == 0) {
+                            controller.toUserSubscribe();
+                          } else {
+                            controller.toUserHistory();
+                          }
+                        },
+                        children: [
+                          M3EListItem(
+                            leading: Icon(Remix.heart_line,
+                                color: colorScheme.primary),
+                            headline: const Text("我的订阅"),
+                            trailing: Icon(Icons.chevron_right,
+                                color: colorScheme.onSurfaceVariant),
+                          ),
+                          M3EListItem(
+                            leading: Icon(Remix.history_line,
+                                color: colorScheme.primary),
+                            headline: const Text("浏览记录"),
+                            trailing: Icon(Icons.chevron_right,
+                                color: colorScheme.onSurfaceVariant),
+                          ),
+                        ],
                       ),
-                      title: Text.rich(
-                        TextSpan(
-                          text: UserService
-                                  .instance.userProfile.value?.nickname ??
-                              UserService.instance.nickname,
+                    ),
+                  ),
+                ),
+
+                AppStyle.vGap12,
+
+                // 本机内容与下载管理组
+                Obx(
+                  () => M3ESegmentedColumn(
+                    outerRadius: 24,
+                    innerRadius: 4,
+                    gap: 3,
+                    padding: EdgeInsets.zero,
+                    onTap: (index) {
+                      if (index == 0) {
+                        controller.toFavorite();
+                      } else if (index == 1) {
+                        controller.comicDownload();
+                      } else {
+                        controller.novelDownload();
+                      }
+                    },
+                    children: [
+                      M3EListItem(
+                        leading:
+                            Icon(Remix.star_line, color: colorScheme.secondary),
+                        headline: const Text("本机收藏"),
+                        trailing: Icon(Icons.chevron_right,
+                            color: colorScheme.onSurfaceVariant),
+                      ),
+                      M3EListItem(
+                        leading: Icon(Remix.download_line,
+                            color: colorScheme.secondary),
+                        headline: const Text("漫画下载"),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: Visibility(
-                                visible: (UserService.instance.userProfile.value
-                                        ?.userfeeinfo?.isVip ??
-                                    false),
-                                child: Padding(
-                                  padding: AppStyle.edgeInsetsL4,
-                                  child: Image.asset(
-                                    "assets/images/vip.png",
-                                    height: 16,
-                                  ),
+                            if (ComicDownloadService
+                                .instance.taskQueues.isNotEmpty)
+                              Badge(
+                                label: Text(
+                                  "${ComicDownloadService.instance.taskQueues.length}",
                                 ),
                               ),
-                            ),
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: Builder(builder: (context) {
-                                final level = UserService
-                                    .instance.userProfile.value?.userLevel;
-                                if (level == null) return const SizedBox.shrink();
-                                return Container(
-                                  margin: const EdgeInsets.only(left: 6),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 1),
-                                  decoration: BoxDecoration(
-                                    color: Colors.blue.withValues(alpha: 0.15),
-                                    border: Border.all(
-                                        color: Colors.blue, width: 0.8),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    "Lv.$level",
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      color: Colors.blue,
-                                      fontWeight: FontWeight.bold,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                );
-                              }),
-                            ),
+                            AppStyle.hGap4,
+                            Icon(Icons.chevron_right,
+                                color: colorScheme.onSurfaceVariant),
                           ],
                         ),
                       ),
-                      subtitle: Text(
-                        UserService.instance.isVip
-                            ? UserService.instance.vipInfo
-                            : UserService.instance.sign,
-                        style: Get.textTheme.bodySmall,
-                      ),
-                      trailing: IconButton(
-                        onPressed: controller.logout,
-                        icon: const Icon(Remix.logout_box_r_line),
-                      ),
-                    ),
-                  ),
-                ),
-                Obx(
-                  () => Visibility(
-                    visible: !UserService.instance.logined.value,
-                    child: ListTile(
-                      leading: const UserPhoto(
-                        url: "",
-                        size: 48,
-                      ),
-                      title: const Text(
-                        "未登录",
-                        style: TextStyle(height: 1.0),
-                      ),
-                      subtitle: const Text(
-                        "点击前往登录",
-                      ),
-                      trailing: const Icon(
-                        Icons.chevron_right,
-                        color: Colors.grey,
-                      ),
-                      onTap: controller.login,
-                    ),
-                  ),
-                ),
-                Obx(
-                  () => _buildCard(
-                    context,
-                    children: [
-                      Visibility(
-                        visible: UserService.instance.logined.value,
-                        child: ListTile(
-                          leading: const Icon(Remix.heart_line),
-                          title: const Text("我的订阅"),
-                          trailing: const Icon(
-                            Icons.chevron_right,
-                            color: Colors.grey,
-                          ),
-                          onTap: controller.toUserSubscribe,
+                      M3EListItem(
+                        leading: Icon(Remix.download_2_line,
+                            color: colorScheme.secondary),
+                        headline: const Text("小说下载"),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (NovelDownloadService
+                                .instance.taskQueues.isNotEmpty)
+                              Badge(
+                                label: Text(
+                                  "${NovelDownloadService.instance.taskQueues.length}",
+                                ),
+                              ),
+                            AppStyle.hGap4,
+                            Icon(Icons.chevron_right,
+                                color: colorScheme.onSurfaceVariant),
+                          ],
                         ),
                       ),
-                      Visibility(
-                        visible: UserService.instance.logined.value,
-                        child: ListTile(
-                          leading: const Icon(Remix.history_line),
-                          title: const Text("浏览记录"),
-                          trailing: const Icon(
-                            Icons.chevron_right,
-                            color: Colors.grey,
-                          ),
-                          onTap: controller.toUserHistory,
-                        ),
-                      ),
-                      // Visibility(
-                      //   visible: UserService.instance.logined.value,
-                      //   child: ListTile(
-                      //     leading: const Icon(Remix.chat_smile_2_line),
-                      //     title: const Text("我的评论"),
-                      //     trailing: const Icon(
-                      //       Icons.chevron_right,
-                      //       color: Colors.grey,
-                      //     ),
-                      //     onTap: controller.userComment,
-                      //   ),
-                      // ),
                     ],
                   ),
                 ),
-                _buildCard(
-                  context,
-                  children: [
-                    ListTile(
-                      leading: const Icon(Remix.star_line),
-                      title: const Text("本机收藏"),
-                      trailing: const Icon(
-                        Icons.chevron_right,
-                        color: Colors.grey,
-                      ),
-                      onTap: controller.toFavorite,
-                    ),
-                    ListTile(
-                      leading: const Icon(Remix.download_line),
-                      title: const Text("漫画下载"),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Obx(
-                            () => Visibility(
-                              visible: ComicDownloadService
-                                  .instance.taskQueues.isNotEmpty,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.red,
-                                  borderRadius: AppStyle.radius24,
-                                ),
-                                width: 20,
-                                height: 20,
-                                child: Center(
-                                  child: Text(
-                                    "${ComicDownloadService.instance.taskQueues.length}",
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
+
+                AppStyle.vGap12,
+
+                // 主题与设置组
+                Obx(() {
+                  final settings = AppSettingsService.instance;
+                  final seedColor = Color(settings.m3eSeedColor.value);
+                  final variant = M3EThemeBuilder.variantFromIndex(
+                      settings.m3eColorVariantIndex.value);
+                  return M3ESegmentedColumn(
+                    outerRadius: 24,
+                    innerRadius: 4,
+                    gap: 3,
+                    padding: EdgeInsets.zero,
+                    onTap: (index) {
+                      if (index == 0) {
+                        controller.setTheme(context);
+                      } else {
+                        controller.toSettings();
+                      }
+                    },
+                    children: [
+                      M3EListItem(
+                        leading: Icon(
+                          isDark ? Remix.moon_line : Remix.sun_line,
+                          color: colorScheme.tertiary,
+                        ),
+                        headline: const Text("外观与 M3E 主题"),
+                        supportingText: Text(
+                          "${settings.useDynamicColor.value ? '动态取色' : '自定义色板'} · ${M3EThemeBuilder.variantLabel(variant)}",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            M3EContainer(
+                              Shapes.c9SidedCookie,
+                              width: 22,
+                              height: 22,
+                              color: settings.useDynamicColor.value
+                                  ? colorScheme.primary
+                                  : seedColor,
+                              child: const SizedBox.shrink(),
                             ),
-                          ),
-                          const Icon(
-                            Icons.chevron_right,
-                            color: Colors.grey,
-                          ),
-                        ],
+                            AppStyle.hGap8,
+                            Icon(Icons.chevron_right,
+                                color: colorScheme.onSurfaceVariant),
+                          ],
+                        ),
                       ),
-                      onTap: controller.comicDownload,
-                    ),
-                    ListTile(
-                      leading: const Icon(Remix.download_line),
-                      title: const Text("小说下载"),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Obx(
-                            () => Visibility(
-                              visible: NovelDownloadService
-                                  .instance.taskQueues.isNotEmpty,
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.red,
-                                  borderRadius: AppStyle.radius24,
-                                ),
-                                width: 20,
-                                height: 20,
-                                child: Center(
-                                  child: Text(
-                                    "${NovelDownloadService.instance.taskQueues.length}",
-                                    style: const TextStyle(
-                                      fontSize: 10,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const Icon(
-                            Icons.chevron_right,
-                            color: Colors.grey,
-                          ),
-                        ],
+                      M3EListItem(
+                        leading: Icon(Remix.settings_line,
+                            color: colorScheme.tertiary),
+                        headline: const Text("更多设置"),
+                        trailing: Icon(Icons.chevron_right,
+                            color: colorScheme.onSurfaceVariant),
                       ),
-                      onTap: controller.novelDownload,
-                    ),
-                  ],
-                ),
-                _buildCard(
-                  context,
+                    ],
+                  );
+                }),
+
+                AppStyle.vGap12,
+
+                // 关于与信息组
+                M3ESegmentedColumn(
+                  outerRadius: 24,
+                  innerRadius: 4,
+                  gap: 3,
+                  padding: EdgeInsets.zero,
+                  onTap: (index) {
+                    if (index == 0) {
+                      DialogUtils.showStatement();
+                    } else if (index == 1) {
+                      launchUrlString(
+                        "https://github.com/xiaoyaocz/zai_x",
+                        mode: LaunchMode.externalApplication,
+                      );
+                    } else if (index == 2) {
+                      controller.checkUpdate();
+                    } else {
+                      controller.about();
+                    }
+                  },
                   children: [
-                    ListTile(
-                      leading: Icon(
-                          Get.isDarkMode ? Remix.moon_line : Remix.sun_line),
-                      title: const Text("显示主题"),
-                      trailing: const Icon(
-                        Icons.chevron_right,
-                        color: Colors.grey,
-                      ),
-                      onTap: controller.setTheme,
+                    M3EListItem(
+                      leading: Icon(Remix.error_warning_line,
+                          color: colorScheme.onSurfaceVariant),
+                      headline: const Text("免责声明"),
+                      trailing: Icon(Icons.chevron_right,
+                          color: colorScheme.onSurfaceVariant),
                     ),
-                    ListTile(
-                      leading: const Icon(Remix.settings_line),
-                      title: const Text("更多设置"),
-                      trailing: const Icon(
-                        Icons.chevron_right,
-                        color: Colors.grey,
-                      ),
-                      onTap: controller.toSettings,
+                    M3EListItem(
+                      leading: Icon(Remix.github_fill,
+                          color: colorScheme.onSurfaceVariant),
+                      headline: const Text("开源主页"),
+                      trailing: Icon(Icons.chevron_right,
+                          color: colorScheme.onSurfaceVariant),
                     ),
-                  ],
-                ),
-                _buildCard(
-                  context,
-                  children: [
-                    const ListTile(
-                      leading: Icon(Remix.error_warning_line),
-                      title: Text("免责声明"),
-                      trailing: Icon(
-                        Icons.chevron_right,
-                        color: Colors.grey,
-                      ),
-                      onTap: DialogUtils.showStatement,
+                    M3EListItem(
+                      leading: Icon(Remix.upload_2_line,
+                          color: colorScheme.onSurfaceVariant),
+                      headline: const Text("检查更新"),
+                      trailing: Icon(Icons.chevron_right,
+                          color: colorScheme.onSurfaceVariant),
                     ),
-                    ListTile(
-                      leading: const Icon(Remix.github_fill),
-                      title: const Text("开源主页"),
-                      trailing: const Icon(
-                        Icons.chevron_right,
-                        color: Colors.grey,
-                      ),
-                      onTap: () {
-                        launchUrlString(
-                          "https://github.com/xiaoyaocz/zai_x",
-                          mode: LaunchMode.externalApplication,
-                        );
-                      },
-                    ),
-                    ListTile(
-                      leading: const Icon(Remix.upload_2_line),
-                      title: const Text("检查更新"),
-                      trailing: const Icon(
-                        Icons.chevron_right,
-                        color: Colors.grey,
-                      ),
-                      onTap: controller.checkUpdate,
-                    ),
-                    ListTile(
-                      leading: const Icon(Remix.information_line),
-                      title: const Text("关于APP"),
-                      trailing: const Icon(
-                        Icons.chevron_right,
-                        color: Colors.grey,
-                      ),
-                      onTap: controller.about,
+                    M3EListItem(
+                      leading: Icon(Remix.information_line,
+                          color: colorScheme.onSurfaceVariant),
+                      headline: const Text("关于APP"),
+                      trailing: Icon(Icons.chevron_right,
+                          color: colorScheme.onSurfaceVariant),
                     ),
                   ],
                 ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCard(BuildContext context, {required List<Widget> children}) {
-    return Container(
-      margin: AppStyle.edgeInsetsH12.copyWith(top: 12),
-      child: Material(
-        color: Theme.of(context).cardColor,
-        borderRadius: AppStyle.radius8,
-        child: Theme(
-          data: Theme.of(context).copyWith(
-            listTileTheme: ListTileThemeData(
-              shape: RoundedRectangleBorder(borderRadius: AppStyle.radius8),
-            ),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
           ),
         ),
       ),

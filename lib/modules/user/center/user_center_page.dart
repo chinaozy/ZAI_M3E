@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/utils.dart';
@@ -45,17 +46,24 @@ class UserCenterPage extends StatelessWidget {
           ),
         ),
         actions: [
-          Obx(
-            () => TextButton.icon(
-              onPressed: controller.focusLoadding.value
-                  ? null
-                  : controller.toggleFocus,
-              icon: Icon(
-                controller.isFocus.value
-                    ? Icons.check
-                    : Icons.person_add_alt_1_outlined,
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Obx(
+              () => M3EButton.icon(
+                style: controller.isFocus.value
+                    ? M3EButtonStyle.tonal
+                    : M3EButtonStyle.filled,
+                size: M3EButtonSize.sm,
+                onPressed: controller.focusLoadding.value
+                    ? null
+                    : controller.toggleFocus,
+                icon: Icon(
+                  controller.isFocus.value
+                      ? Icons.check
+                      : Icons.person_add_alt_1_outlined,
+                ),
+                label: Text(controller.isFocus.value ? "已关注" : "关注"),
               ),
-              label: Text(controller.isFocus.value ? "已关注" : "关注"),
             ),
           ),
         ],
@@ -65,9 +73,9 @@ class UserCenterPage extends StatelessWidget {
         firstRefresh: true,
         showPageLoadding: true,
         separatorBuilder: (context, i) => Divider(
-          endIndent: 12,
-          indent: 12,
-          color: Colors.grey.withValues(alpha: .2),
+          endIndent: 16,
+          indent: 16,
+          color: Theme.of(context).colorScheme.outlineVariant,
           height: 1,
         ),
         itemBuilder: (context, i) => _buildItem(context, controller.list[i]),
@@ -102,17 +110,19 @@ class UserCenterPage extends StatelessWidget {
                   AppStyle.vGap8,
                   Container(
                     width: double.infinity,
-                    padding: AppStyle.edgeInsetsA8,
+                    padding: AppStyle.edgeInsetsA12,
                     decoration: BoxDecoration(
-                      color: Colors.grey.withValues(alpha: .1),
-                      borderRadius: AppStyle.radius4,
+                      color: Theme.of(context).colorScheme.surfaceContainerLow,
+                      borderRadius: AppStyle.radius12,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          item.content,
-                          style: Get.theme.textTheme.bodyMedium,
+                        SelectionArea(
+                          child: Text(
+                            item.content,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
                         ),
                         if (item.toCommentInfo != null &&
                             item.toCommentInfo!.content.isNotEmpty)
@@ -121,51 +131,71 @@ class UserCenterPage extends StatelessWidget {
                             margin: AppStyle.edgeInsetsT8,
                             padding: AppStyle.edgeInsetsA8,
                             decoration: BoxDecoration(
-                              color: Colors.grey.withValues(alpha: .1),
-                              borderRadius: AppStyle.radius4,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainer,
+                              borderRadius: AppStyle.radius8,
                             ),
-                            child: Text(
-                              "${item.toCommentInfo!.authorNickname}: ${item.toCommentInfo!.content}",
-                              style: const TextStyle(fontSize: 13),
+                            child: SelectionArea(
+                              child: Text(
+                                "${item.toCommentInfo!.authorNickname}: ${item.toCommentInfo!.content}",
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
                             ),
                           ),
                         AppStyle.vGap8,
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Remix.thumb_up_line,
-                              color: Colors.grey,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                               size: 14,
                             ),
                             AppStyle.hGap4,
                             Text(
                               "${item.likeAmount}",
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
                             ),
                             AppStyle.hGap12,
-                            const Icon(
+                            Icon(
                               Remix.message_2_line,
-                              color: Colors.grey,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                               size: 14,
                             ),
                             AppStyle.hGap4,
                             Text(
                               "${item.replyAmount}",
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
                             ),
                             const Spacer(),
                             Text(
                               Utils.formatTimestamp(item.createTime),
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey,
-                              ),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
                             ),
                           ],
                         ),

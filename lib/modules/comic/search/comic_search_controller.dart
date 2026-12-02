@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/app/controller/base_controller.dart';
 import 'package:zai_x/app/log.dart';
 import 'package:zai_x/models/comic/search_item.dart';
 import 'package:zai_x/requests/comic_request.dart';
 import 'package:zai_x/routes/app_navigator.dart';
+import 'package:zai_x/services/local_storage_service.dart';
 import 'package:get/get.dart';
 
 class ComicSearchController extends BasePageController<SearchComicItem> {
@@ -19,36 +20,100 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
   String _keyword = "";
 
   RxMap<int, String> hotWords = <int, String>{}.obs;
+  RxList<String> searchHistory = <String>[].obs;
 
   var showHotWord = true.obs;
 
   @override
   void onInit() {
-    // loadHotWord();
+    _loadHistory();
     if (keyword.isNotEmpty) {
       submit();
     }
     super.onInit();
   }
 
+  void _loadHistory() {
+    final raw = LocalStorageService.instance.getValue<List<dynamic>>(
+      LocalStorageService.kComicSearchHistory,
+      const [],
+    );
+    searchHistory.assignAll(
+      raw.map((e) => e.toString()).where((e) => e.isNotEmpty),
+    );
+  }
+
+  void _saveHistory() {
+    LocalStorageService.instance.setValue(
+      LocalStorageService.kComicSearchHistory,
+      searchHistory.toList(),
+    );
+  }
+
+  void addHistory(String keyword) {
+    final trimmed = keyword.trim();
+    if (trimmed.isEmpty) return;
+    searchHistory.remove(trimmed);
+    searchHistory.insert(0, trimmed);
+    if (searchHistory.length > 20) {
+      searchHistory.removeRange(20, searchHistory.length);
+    }
+    _saveHistory();
+  }
+
+  void removeHistory(String keyword) {
+    searchHistory.remove(keyword);
+    _saveHistory();
+  }
+
+  Future<void> clearHistory() async {
+    if (searchHistory.isEmpty) return;
+    final confirmed = await DialogUtils.showAlertDialog(
+      "确定要清空所有最近搜索记录吗？",
+      title: "清空搜索记录",
+    );
+    if (confirmed) {
+      searchHistory.clear();
+      _saveHistory();
+    }
+  }
+
+  void searchByHistory(String keyword) {
+    searchController.text = keyword;
+    searchController.selection = TextSelection.collapsed(
+      offset: keyword.length,
+    );
+    submit();
+  }
+
+  void clearInput() {
+    searchController.clear();
+    list.clear();
+    pageEmpty.value = false;
+    pageError.value = false;
+    showHotWord.value = true;
+  }
+
   void submit() async {
-    if (searchController.text.isEmpty) {
-      list.clear();
-      showHotWord.value = true;
+    final text = searchController.text.trim();
+    if (text.isEmpty) {
+      clearInput();
       return;
     }
 
-    if (int.tryParse(searchController.text) != null &&
-        await numberJumpComic()) {
+    if (int.tryParse(text) != null && await numberJumpComic()) {
+      addHistory(text);
       return;
     }
 
-    if (searchController.text.startsWith("id:\\") && await handelJumpComic()) {
+    if (text.startsWith("id:\\") && await handelJumpComic()) {
+      addHistory(text);
       return;
     }
 
     showHotWord.value = false;
-    _keyword = searchController.text;
+    _keyword = text;
+    addHistory(_keyword);
     refreshData();
   }
 

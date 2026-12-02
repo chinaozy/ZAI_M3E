@@ -34,8 +34,12 @@ class NovelSubscribeController
     var ls = await request.novelSubscribes(
       subType: type.value,
       letter: letter.value,
-      page: page - 1,
+      page: page,
     );
+    if (page > 1) {
+      final existingIds = list.map((e) => e.id).toSet();
+      ls = ls.where((e) => !existingIds.contains(e.id)).toList();
+    }
     UserService.instance.subscribedNovelIds.addAll(ls.map((e) => e.id));
     return ls;
   }

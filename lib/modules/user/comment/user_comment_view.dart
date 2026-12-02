@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/app/utils.dart';
 import 'package:zai_x/models/comment/user_comment_item.dart';
@@ -33,13 +33,15 @@ class UserCommentView extends StatelessWidget {
         pageController: controller,
         firstRefresh: true,
         separatorBuilder: (context, i) => Divider(
-          endIndent: 12,
-          indent: 12,
-          color: Colors.grey.withValues(alpha: .2),
+          endIndent: 16,
+          indent: 16,
+          color: Theme.of(context).colorScheme.outlineVariant,
           height: 1,
         ),
         itemBuilder: (context, i) {
           var item = controller.list[i];
+          final cs = Theme.of(context).colorScheme;
+          final tt = Theme.of(context).textTheme;
           //TODO 跳转评论详情
           return Container(
             padding: AppStyle.edgeInsetsA12,
@@ -53,7 +55,7 @@ class UserCommentView extends StatelessWidget {
                   child: NetImage(
                     item.objCover,
                     width: 60,
-                    borderRadius: 4,
+                    borderRadius: 10,
                   ),
                 ),
                 AppStyle.hGap12,
@@ -64,32 +66,35 @@ class UserCommentView extends StatelessWidget {
                     children: [
                       Text(
                         item.objName,
+                        style: tt.titleSmall,
                       ),
                       AppStyle.vGap8,
                       Container(
-                        padding: AppStyle.edgeInsetsA8,
+                        padding: AppStyle.edgeInsetsA12,
                         decoration: BoxDecoration(
-                          color: Colors.grey.withValues(alpha: .1),
-                          borderRadius: AppStyle.radius4,
+                          color: cs.surfaceContainerLow,
+                          borderRadius: AppStyle.radius12,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisAlignment: MainAxisAlignment.start,
                           children: [
-                            Text(item.content),
+                            SelectionArea(
+                              child: Text(item.content, style: tt.bodyMedium),
+                            ),
                             Visibility(
                               visible: item.mastercomment != null,
                               child: Container(
                                 decoration: BoxDecoration(
-                                  color: Colors.grey.withValues(alpha: .1),
-                                  borderRadius: AppStyle.radius4,
+                                  color: cs.surfaceContainer,
+                                  borderRadius: AppStyle.radius8,
                                 ),
-                                padding: AppStyle.edgeInsetsA4,
+                                padding: AppStyle.edgeInsetsA8,
                                 margin: AppStyle.edgeInsetsV4,
-                                child: Text(
-                                  "${item.mastercomment?.nickname}：${item.mastercomment?.content}",
-                                  style: const TextStyle(
-                                    fontSize: 14,
+                                child: SelectionArea(
+                                  child: Text(
+                                    "${item.mastercomment?.nickname}：${item.mastercomment?.content}",
+                                    style: tt.bodySmall,
                                   ),
                                 ),
                               ),
@@ -97,39 +102,36 @@ class UserCommentView extends StatelessWidget {
                             AppStyle.vGap4,
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Remix.thumb_up_line,
-                                  color: Colors.grey,
+                                  color: cs.onSurfaceVariant,
                                   size: 14,
                                 ),
                                 AppStyle.hGap4,
                                 Text(
                                   "${item.likeAmount}",
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey,
+                                  style: tt.labelSmall?.copyWith(
+                                    color: cs.onSurfaceVariant,
                                   ),
                                 ),
                                 AppStyle.hGap12,
-                                const Icon(
+                                Icon(
                                   Remix.message_2_line,
-                                  color: Colors.grey,
+                                  color: cs.onSurfaceVariant,
                                   size: 14,
                                 ),
                                 AppStyle.hGap4,
                                 Text(
                                   "${item.likeAmount}",
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey,
+                                  style: tt.labelSmall?.copyWith(
+                                    color: cs.onSurfaceVariant,
                                   ),
                                 ),
                                 const Expanded(child: SizedBox()),
                                 Text(
                                   Utils.formatTimestamp(item.createTime),
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.grey,
+                                  style: tt.labelSmall?.copyWith(
+                                    color: cs.onSurfaceVariant,
                                   ),
                                 ),
                               ],

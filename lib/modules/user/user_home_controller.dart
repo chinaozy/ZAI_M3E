@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:zai_x/app/app_style.dart';
-import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/app/dialog_utils.dart';
 import 'package:zai_x/app/utils.dart';
+import 'package:zai_x/modules/index/index_controller.dart';
 import 'package:zai_x/routes/app_navigator.dart';
+import 'package:zai_x/services/app_settings_service.dart';
 import 'package:zai_x/services/user_service.dart';
-
-import 'package:get/get.dart';
 
 class UserHomeController extends GetxController {
   final AppSettingsService settings = AppSettingsService.instance;
@@ -34,8 +34,8 @@ class UserHomeController extends GetxController {
   }
 
   /// 主题设置
-  void setTheme() {
-    settings.changeTheme();
+  void setTheme([BuildContext? context]) {
+    settings.changeTheme(context);
   }
 
   /// 关于我们
@@ -74,7 +74,11 @@ class UserHomeController extends GetxController {
     if (!await UserService.instance.login()) {
       return;
     }
-    AppNavigator.toUserSubscribe();
+    if (Get.isRegistered<IndexController>()) {
+      Get.find<IndexController>().openSubscribeTab(type: 0);
+    } else {
+      AppNavigator.toUserSubscribe(type: 0);
+    }
   }
 
   /// 历史

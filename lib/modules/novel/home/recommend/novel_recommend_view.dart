@@ -1,4 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+import 'package:flutter_swiper_view/flutter_swiper_view.dart';
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/novel/recommend_model.dart';
 import 'package:zai_x/modules/novel/home/recommend/novel_recommend_controller.dart';
@@ -7,9 +12,6 @@ import 'package:zai_x/widgets/keep_alive_wrapper.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/page_list_view.dart';
 import 'package:zai_x/widgets/refresh_until_widget.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
-import 'package:flutter_swiper_view/flutter_swiper_view.dart';
-import 'package:get/get.dart';
 
 class NovelRecommendView extends StatelessWidget {
   final NovelRecommendController controller;
@@ -21,14 +23,23 @@ class NovelRecommendView extends StatelessWidget {
     return KeepAliveWrapper(
       child: PageListView(
         pageController: controller,
-        padding: AppStyle.edgeInsetsH12,
+        padding: AppStyle.edgeInsetsH12.copyWith(top: 6, bottom: 16),
         firstRefresh: true,
         loadMore: false,
         showPageLoadding: true,
         itemBuilder: (context, i) {
           var item = controller.list[i];
           if (item.categoryId == 57) {
-            return buildBanner(item);
+            return buildBanner(context, item);
+          }
+          //我的订阅
+          if (item.categoryId == 49) {
+            return buildCard(
+              context,
+              child: buildTreeColumnGridView(context, item.data),
+              title: item.title.toString(),
+              action: buildShowMore(onTap: controller.toMySubscribe),
+            );
           }
 
           Widget? action;
@@ -37,7 +48,7 @@ class NovelRecommendView extends StatelessWidget {
           }
           return buildCard(
             context,
-            child: buildTreeColumnGridView(item.data),
+            child: buildTreeColumnGridView(context, item.data),
             title: item.title.toString(),
             action: action,
           );
@@ -52,49 +63,45 @@ class NovelRecommendView extends StatelessWidget {
     required String title,
     Widget? action,
   }) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: AppStyle.edgeInsetsB8,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: AppStyle.radius8,
-        ),
-        child: Column(
-          children: [
-            Row(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(
-                        fontSize: 16, height: 1.0, fontWeight: FontWeight.bold),
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
                 ),
-                SizedBox(
-                  height: 48,
-                  child: action,
-                ),
+                if (action != null) action,
               ],
             ),
-            child,
-          ],
-        ),
+          ),
+          AppStyle.vGap4,
+          child,
+        ],
       ),
     );
   }
 
   Widget buildShowMore({required Function() onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: const Row(
-        children: [
-          Text(
-            "查看更多",
-            style: TextStyle(fontSize: 14, color: Colors.grey),
-          ),
-          Icon(Icons.chevron_right, size: 18, color: Colors.grey),
-        ],
-      ),
+    return M3EButton.icon(
+      style: M3EButtonStyle.tonal,
+      size: M3EButtonSize.xs,
+      onPressed: onTap,
+      icon: const Icon(Remix.arrow_right_s_line, size: 16),
+      label: const Text("查看更多"),
     );
   }
 
@@ -102,18 +109,26 @@ class NovelRecommendView extends StatelessWidget {
     return RefreshUntilWidget(onRefresh: onRefresh, text: "换一批");
   }
 
-  Widget buildBanner(NovelRecommendModel item) {
+  Widget buildBanner(BuildContext context, NovelRecommendModel item) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
     return Padding(
       padding: AppStyle.edgeInsetsB12,
       child: Obx(
         () => ClipRRect(
-          borderRadius: AppStyle.radius4,
+          borderRadius: AppStyle.radius24,
           child: AspectRatio(
             aspectRatio: 7.5 / 4,
-            child: Swiper(
-              itemWidth: 750,
-              itemHeight: 400,
-              autoplay: !AppSettingsService.instance.eInkMode.value,
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (_) => true,
+              child: Swiper(
+                itemWidth: 750,
+                itemHeight: 400,
+                loop: false,
+                physics: const PageScrollPhysics(
+                  parent: ClampingScrollPhysics(),
+                ),
+                autoplay: !AppSettingsService.instance.eInkMode.value,
               itemCount: item.data.length,
               itemBuilder: (_, i) => NetImage(
                 item.data[i].cover,
@@ -128,19 +143,13 @@ class NovelRecommendView extends StatelessWidget {
                   return Align(
                     alignment: Alignment.bottomCenter,
                     child: Container(
-                      padding: const EdgeInsets.only(
-                        left: 8,
-                        right: 12,
-                        top: 4,
-                        bottom: 4,
-                      ),
-                      //color: Colors.black12,
+                      padding: const EdgeInsets.fromLTRB(14, 18, 14, 10),
                       decoration: const BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.bottomCenter,
                           end: Alignment.topCenter,
                           colors: [
-                            Colors.black38,
+                            Colors.black54,
                             Colors.transparent,
                           ],
                         ),
@@ -152,16 +161,31 @@ class NovelRecommendView extends StatelessWidget {
                             child: Text(
                               item.data[config.activeIndex].title,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 14, color: Colors.white),
+                              style: textTheme.titleSmall?.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                           AppStyle.hGap8,
-                          PageIndicator(
-                            controller: config.pageController!,
-                            count: config.itemCount,
-                            size: 10,
-                            layout: PageIndicatorLayout.SCALE,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.surface.withValues(alpha: 0.72),
+                              borderRadius: AppStyle.radiusFull,
+                            ),
+                            child: PageIndicator(
+                              controller: config.pageController!,
+                              count: config.itemCount,
+                              size: 8,
+                              color: colorScheme.onSurfaceVariant
+                                  .withValues(alpha: 0.45),
+                              activeColor: colorScheme.primary,
+                              layout: PageIndicatorLayout.SCALE,
+                            ),
                           ),
                         ],
                       ),
@@ -170,31 +194,35 @@ class NovelRecommendView extends StatelessWidget {
                 },
               ),
             ),
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget buildTreeColumnGridView(List<NovelRecommendItemModel> items) {
+  Widget buildTreeColumnGridView(
+      BuildContext context, List<NovelRecommendItemModel> items) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
     return MasonryGridView.count(
       padding: EdgeInsets.zero,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       crossAxisCount: 3,
       mainAxisSpacing: 12,
-      crossAxisSpacing: 12,
+      crossAxisSpacing: 10,
       itemCount: items.length,
       itemBuilder: (_, i) {
         var item = items[i];
         return InkWell(
           onTap: () => controller.openDetail(item),
-          borderRadius: AppStyle.radius4,
+          borderRadius: AppStyle.radius12,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius: AppStyle.radius4,
+                borderRadius: AppStyle.radius12,
                 child: AspectRatio(
                   aspectRatio: 27 / 36,
                   child: NetImage(
@@ -208,20 +236,24 @@ class NovelRecommendView extends StatelessWidget {
               Text(
                 item.title,
                 maxLines: 1,
-                style: const TextStyle(height: 1.2),
+                style: textTheme.bodyMedium?.copyWith(
+                  height: 1.2,
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurface,
+                ),
                 overflow: TextOverflow.ellipsis,
               ),
+              const SizedBox(height: 2),
               Text(
                 item.subTitle ?? item.status ?? '',
                 maxLines: 1,
-                style: const TextStyle(
+                style: textTheme.bodySmall?.copyWith(
                   height: 1.2,
-                  fontSize: 12,
-                  color: Colors.grey,
-                  overflow: TextOverflow.ellipsis,
+                  color: colorScheme.onSurfaceVariant,
                 ),
+                overflow: TextOverflow.ellipsis,
               ),
-              AppStyle.vGap8,
+              AppStyle.vGap4,
             ],
           ),
         );

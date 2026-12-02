@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:m3e_core/m3e_core.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:remixicon/remixicon.dart';
 import 'package:zai_x/app/app_constant.dart';
 import 'package:zai_x/app/app_style.dart';
 import 'package:zai_x/models/comic/author_model.dart';
@@ -7,8 +10,7 @@ import 'package:zai_x/routes/app_navigator.dart';
 import 'package:zai_x/services/user_service.dart';
 import 'package:zai_x/widgets/net_image.dart';
 import 'package:zai_x/widgets/page_list_view.dart';
-import 'package:get/get.dart';
-import 'package:remixicon/remixicon.dart';
+import 'package:zai_x/widgets/shadow_card.dart';
 
 class ComicAuthorDetailPage extends StatelessWidget {
   final int id;
@@ -28,48 +30,60 @@ class ComicAuthorDetailPage extends StatelessWidget {
           () => Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              NetImage(
-                controller.authorInfo.value?.cover ?? "",
-                borderRadius: 24,
-                width: 32,
-                height: 32,
+              M3EContainer(
+                Shapes.c9SidedCookie,
+                width: 34,
+                height: 34,
+                child: NetImage(
+                  controller.authorInfo.value?.cover ?? "",
+                  width: 34,
+                  height: 34,
+                ),
               ),
               AppStyle.hGap8,
-              Text(controller.authorInfo.value?.nickname ?? "作者"),
+              Flexible(
+                child: Text(
+                  controller.authorInfo.value?.nickname ?? "作者",
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           ),
         ),
         actions: [
-          TextButton.icon(
-            onPressed: controller.subscribeAll,
-            icon: const Icon(Remix.heart_line),
-            label: const Text("全部订阅"),
+          Padding(
+            padding: AppStyle.edgeInsetsR8,
+            child: M3EButton.icon(
+              style: M3EButtonStyle.tonal,
+              size: M3EButtonSize.xs,
+              onPressed: controller.subscribeAll,
+              icon: const Icon(Remix.heart_line, size: 16),
+              label: const Text("全部订阅"),
+            ),
           ),
         ],
       ),
       body: PageListView(
         pageController: controller,
         firstRefresh: true,
-        separatorBuilder: (context, i) => Divider(
-          endIndent: 12,
-          indent: 12,
-          color: Colors.grey.withValues(alpha: .2),
-          height: 1,
-        ),
-        itemBuilder: (_, i) {
+        padding: AppStyle.edgeInsetsA12,
+        separatorBuilder: (context, i) => AppStyle.vGap8,
+        itemBuilder: (context, i) {
           var item = controller.list[i];
-          return buildItem(item);
+          return buildItem(context, item);
         },
       ),
     );
   }
 
-  Widget buildItem(ComicAuthorComicModel item) {
-    return InkWell(
+  Widget buildItem(BuildContext context, ComicAuthorComicModel item) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    return ShadowCard(
       onTap: () {
         AppNavigator.toComicDetail(item.id);
       },
-      child: Container(
+      child: Padding(
         padding: AppStyle.edgeInsetsA12,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -78,7 +92,7 @@ class ComicAuthorDetailPage extends StatelessWidget {
               item.cover,
               width: 80,
               height: 110,
-              borderRadius: 4,
+              borderRadius: 12,
             ),
             AppStyle.hGap12,
             Expanded(
@@ -89,36 +103,57 @@ class ComicAuthorDetailPage extends StatelessWidget {
                     item.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.onSurface,
+                    ),
                   ),
-                  AppStyle.vGap4,
-                  Text(item.status,
-                      style: const TextStyle(color: Colors.grey, fontSize: 14)),
+                  AppStyle.vGap8,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.secondaryContainer,
+                      borderRadius: AppStyle.radiusFull,
+                    ),
+                    child: Text(
+                      item.status,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSecondaryContainer,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
-            Center(
-              child: Obx(
-                () => UserService.instance.subscribedComicIds.contains(item.id)
-                    ? IconButton(
-                        icon: const Icon(Icons.favorite),
-                        onPressed: () {
-                          UserService.instance.cancelSubscribe(
-                            [item.id],
-                            AppConstant.kTypeComic,
-                          );
-                        },
-                      )
-                    : IconButton(
-                        icon: const Icon(Icons.favorite_border),
-                        onPressed: () {
-                          UserService.instance.addSubscribe(
-                            [item.id],
-                            AppConstant.kTypeComic,
-                          );
-                        },
+            Obx(() {
+              final subscribed =
+                  UserService.instance.subscribedComicIds.contains(item.id);
+              return subscribed
+                  ? IconButton.filledTonal(
+                      icon: Icon(Remix.heart_fill, color: colorScheme.primary),
+                      onPressed: () {
+                        UserService.instance.cancelSubscribe(
+                          [item.id],
+                          AppConstant.kTypeComic,
+                        );
+                      },
+                    )
+                  : IconButton(
+                      icon: Icon(
+                        Remix.heart_line,
+                        color: colorScheme.onSurfaceVariant,
                       ),
-              ),
-            )
+                      onPressed: () {
+                        UserService.instance.addSubscribe(
+                          [item.id],
+                          AppConstant.kTypeComic,
+                        );
+                      },
+                    );
+            }),
           ],
         ),
       ),
