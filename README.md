@@ -1,32 +1,25 @@
 <p align="center">
-    <img width="128" src="/document/logo.png" alt="ZAI-M3E logo">
+    <img width="128" src="./document/logo.png" alt="ZAI-M3E logo">
 </p>
 <h2 align="center">ZAI-M3E</h2>
 
 <p align="center">
-基于 Flutter 编写的再漫画跨平台第三方客户端，全面升级 Material 3 Expressive (M3E) 设计语言与交互体验。
+基于 Flutter 编写的再漫画跨平台第三方客户端，适配 Material 3 Expressive (M3E) 设计语言与交互体验。
 </p>
 
-<p align="center">
-Fork 自 <a href="https://github.com/Fusn126/ZAI_X">Fusn126/ZAI_X</a>（原项目为 <a href="https://github.com/xiaoyaocz/flutter_dmzj">xiaoyaocz/flutter_dmzj</a>），当前版本 <b>v2.0.0</b>。
-</p>
+![浅色模式](./document/screenshot_light.jpg)
 
----
+![深色模式](./document/screenshot_dark.jpg)
 
-## 主要特性 (v2.0.0)
+## 前言
 
-- **Material 3 Expressive (M3E) 全面焕新**：升级导航栏、详情页、订阅、评论/吐槽弹窗与动态取色主题，支持浅色 / 深色 / E-Ink 墨水屏模式。
+本fork主要适配了M3E主题，并修复了先前存在的部分体验问题。纯自用。全程vibe无代码审查，请酌情使用。
+
+## 主要特性
+
+- **Material 3 Expressive (M3E) 主题**：适配导航栏、详情页、订阅、评论/吐槽弹窗与动态取色主题，支持浅色 / 深色 / E-Ink 墨水屏模式。
 - **漫画与轻小说阅读器优化**：优化阅读器交互、全屏沉浸体验、原生状态栏控制、音量键翻页、阻尼拉动切章与分页排版。
-- **系统级体验增强**：支持 Android 预测性返回手势（Predictive Back）与 `m.zaimanhua.com` 深度链接直达作品详情。
-- **无广告纯净体验**：无开屏与摇一摇广告，专注漫画与轻小说阅读体验。
-
-## 界面预览
-
-### 浅色模式
-![浅色模式](/document/screenshot_light.jpg)
-
-### 深色模式
-![深色模式](/document/screenshot_dark.jpg)
+- **系统体验增强**：支持 Android 预测性返回手势与 `m.zaimanhua.com` 深度链接直达作品详情。
 
 ## 支持平台
 
