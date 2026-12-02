@@ -5,11 +5,12 @@ allprojects {
     }
 }
 
-rootProject.buildDir = '../build'
+def newBuildDir = rootProject.layout.buildDirectory.dir("../../build").get()
+rootProject.layout.buildDirectory.set(newBuildDir)
 subprojects { subproject ->
     // Avoid cross-drive path issues on Windows for plugins from Pub cache.
     if (subproject.projectDir.toPath().startsWith(rootProject.projectDir.toPath())) {
-        subproject.buildDir = "${rootProject.buildDir}/${subproject.name}"
+        subproject.layout.buildDirectory.set(newBuildDir.dir(subproject.name))
     }
 }
 subprojects {
@@ -18,8 +19,8 @@ subprojects {
 
 subprojects { subproject ->
     subproject.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-        kotlinOptions {
-            jvmTarget = "17"
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         }
     }
     subproject.tasks.withType(JavaCompile).configureEach {
@@ -60,5 +61,5 @@ subprojects { subproject ->
 }
 
 tasks.register("clean", Delete) {
-    delete rootProject.buildDir
+    delete rootProject.layout.buildDirectory
 }
