@@ -1659,6 +1659,119 @@ void main() {
       }
       expect(tester.takeException(), isNull);
     });
+
+    test(
+        'CommonRequest.runCheckUpdateWithFallbacks prioritizes first healthy source and falls back cleanly',
+        () async {
+      final vRelease = CommonRequest.parseVersionJson({
+        'version': '2.0.2',
+        'version_num': 20002,
+        'version_desc': 'Release',
+        'download_url': 'https://github.com/chinaozy/ZAI_M3E/releases/tag/v2.0.2',
+      });
+      final vRaw = CommonRequest.parseVersionJson({
+        'version': '2.0.1',
+        'version_num': 20001,
+        'version_desc': 'Raw',
+        'download_url': 'https://github.com/chinaozy/ZAI_M3E/releases',
+      });
+
+      var calledSecond = false;
+      final firstWin = await CommonRequest.runCheckUpdateWithFallbacks([
+        () async => vRelease,
+        () async {
+          calledSecond = true;
+          return vRaw;
+        },
+      ]);
+      expect(firstWin.versionNum, 20002);
+      expect(calledSecond, isFalse);
+
+      var calledThird = false;
+      final fallbackSecond = await CommonRequest.runCheckUpdateWithFallbacks([
+        () async => throw Exception('api error'),
+        () async => vRaw,
+        () async {
+          calledThird = true;
+          return vRelease;
+        },
+      ]);
+      expect(fallbackSecond.versionNum, 20001);
+      expect(calledThird, isFalse);
+
+      final fallbackThird = await CommonRequest.runCheckUpdateWithFallbacks([
+        () async => throw Exception('api error'),
+        () async => throw Exception('raw error'),
+        () async => vRelease,
+      ]);
+      expect(fallbackThird.versionNum, 20002);
+
+      await expectLater(
+        () => CommonRequest.runCheckUpdateWithFallbacks([
+          () async => throw Exception('first'),
+          () async => throw StateError('final failure'),
+        ]),
+        throwsA(isA<StateError>()),
+      );
+
+      expect(CommonRequest.githubProxyPrefixes, const [
+        'https://gh-proxy.com/',
+        'https://gh-proxy.org/',
+        'https://cdn.gh-proxy.org/',
+      ]);
+      expect(
+        CommonRequest.buildProxiedUrl(
+          'https://gh-proxy.com/',
+          CommonRequest.githubLatestReleaseUrl,
+        ),
+        'https://gh-proxy.com/https://api.github.com/repos/chinaozy/ZAI_M3E/releases/latest',
+      );
+      expect(
+        CommonRequest.buildProxiedUrl(
+          'https://gh-proxy.org',
+          CommonRequest.githubLatestReleaseUrl,
+        ),
+        'https://gh-proxy.org/https://api.github.com/repos/chinaozy/ZAI_M3E/releases/latest',
+      );
+    });
+
+    testWidgets(
+        'Utils.buildUpdateDialog renders standard Material 3 AlertDialog with icon and actions',
+        (tester) async {
+      var cancelled = false;
+      var updated = false;
+      final version = CommonRequest.parseVersionJson({
+        'version': '2.0.2',
+        'version_num': 20002,
+        'version_desc': '1. 修复已知问题\n2. 优化阅读体验',
+        'download_url': 'https://github.com/chinaozy/ZAI_M3E/releases/tag/v2.0.2',
+      });
+
+      await tester.pumpWidget(
+        wrapWithTheme(
+          Utils.buildUpdateDialog(
+            version,
+            onCancel: () => cancelled = true,
+            onUpdate: () => updated = true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byIcon(Icons.system_update_rounded), findsOneWidget);
+      expect(find.text('发现新版本 2.0.2'), findsOneWidget);
+      expect(find.text('1. 修复已知问题\n2. 优化阅读体验'), findsOneWidget);
+      expect(find.byType(SingleChildScrollView), findsOneWidget);
+      expect(find.widgetWithText(TextButton, '取消'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, '更新'), findsOneWidget);
+
+      await tester.tap(find.text('取消'));
+      expect(cancelled, isTrue);
+      await tester.tap(find.text('更新'));
+      expect(updated, isTrue);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
 

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_m3e/app/app_style.dart';
 import 'package:zai_m3e/app/log.dart';
+import 'package:zai_m3e/models/version_model.dart';
 import 'package:zai_m3e/requests/common_request.dart';
 import 'package:zai_m3e/widgets/predictive_back_widgets.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -230,6 +231,48 @@ class Utils {
     );
   }
 
+  static Widget buildUpdateDialog(
+    VersionModel versionInfo, {
+    VoidCallback? onCancel,
+    VoidCallback? onUpdate,
+  }) {
+    return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: AppStyle.radius28),
+      icon: const Icon(Icons.system_update_rounded),
+      title: Text("发现新版本 ${versionInfo.version}"),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxHeight: 360,
+          maxWidth: 480,
+        ),
+        child: SingleChildScrollView(
+          child: Text(versionInfo.versionDesc),
+        ),
+      ),
+      actions: [
+        M3EButton(
+          style:M3EButtonStyle.text,
+          size: M3EButtonSize.sm,
+          onPressed: onCancel ?? () => Get.back(),
+          child: const Text("取消"),
+        ),
+        M3EButton(
+          style:M3EButtonStyle.filled,
+          size: M3EButtonSize.sm,
+          onPressed: onUpdate ??
+              () {
+                Get.back();
+                launchUrlString(
+                  versionInfo.downloadUrl,
+                  mode: LaunchMode.externalApplication,
+                );
+              },
+          child: const Text("更新"),
+        ),
+      ],
+    );
+  }
+
   /// 检查更新
   static void checkUpdate({bool showMsg = false}) async {
     try {
@@ -237,50 +280,7 @@ class Utils {
       CommonRequest request = CommonRequest();
       var versionInfo = await request.checkUpdate();
       if (versionInfo.versionNum > currentVer) {
-        Get.dialog(
-          AlertDialog(
-            title: Text(
-              "发现新版本 ${versionInfo.version}",
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18),
-            ),
-            content: Text(
-              versionInfo.versionDesc,
-              style: const TextStyle(fontSize: 14, height: 1.4),
-            ),
-            actionsPadding: AppStyle.edgeInsetsH12,
-            actions: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: TextButton(
-                      onPressed: () {
-                        Get.back();
-                      },
-                      child: const Text("取消"),
-                    ),
-                  ),
-                  AppStyle.hGap12,
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        elevation: 0,
-                      ),
-                      onPressed: () {
-                        launchUrlString(
-                          versionInfo.downloadUrl,
-                          mode: LaunchMode.externalApplication,
-                        );
-                      },
-                      child: const Text("更新"),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
+        Get.dialog(buildUpdateDialog(versionInfo));
       } else {
         if (showMsg) {
           SmartDialog.showToast("当前已经是最新版本了");

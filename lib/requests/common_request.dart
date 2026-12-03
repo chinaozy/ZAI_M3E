@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:zai_m3e/app/utils.dart';
 import 'package:zai_m3e/models/version_model.dart';
 
@@ -8,66 +9,70 @@ import 'package:zai_m3e/models/version_model.dart';
 class CommonRequest {
   static const String _repoOwner = 'chinaozy';
   static const String _repoName = 'ZAI_M3E';
-  static const String _repoBranch = 'zaimanhua';
   static const String _releasesUrl =
       'https://github.com/$_repoOwner/$_repoName/releases';
+  static const String githubLatestReleaseUrl =
+      'https://api.github.com/repos/$_repoOwner/$_repoName/releases/latest';
+  static const List<String> githubProxyPrefixes = <String>[
+    'https://gh-proxy.com/',
+    'https://gh-proxy.org/',
+    'https://cdn.gh-proxy.org/',
+  ];
 
   final Dio _dio = Dio(
     BaseOptions(
-      connectTimeout: const Duration(seconds: 8),
-      receiveTimeout: const Duration(seconds: 8),
+      connectTimeout: const Duration(seconds: 5),
+      receiveTimeout: const Duration(seconds: 5),
     ),
   );
 
-  Future<VersionModel> checkUpdate() async {
-    try {
-      return await checkUpdateJsDelivr();
-    } catch (_) {
+  static String buildProxiedUrl(String proxyPrefix, String targetUrl) {
+    final prefix = proxyPrefix.endsWith('/') ? proxyPrefix : '$proxyPrefix/';
+    return '$prefix$targetUrl';
+  }
+
+  @visibleForTesting
+  static Future<VersionModel> runCheckUpdateWithFallbacks(
+    List<Future<VersionModel> Function()> fetchers,
+  ) async {
+    assert(fetchers.isNotEmpty);
+    Object? lastError;
+    StackTrace? lastStack;
+    for (final fetcher in fetchers) {
       try {
-        return await checkUpdateGitHubRaw();
-      } catch (_) {
-        return await checkUpdateGitHubRelease();
+        return await fetcher();
+      } catch (e, s) {
+        lastError = e;
+        lastStack = s;
       }
     }
-  }
-
-  /// 通过 jsDelivr CDN 检查版本配置文件
-  Future<VersionModel> checkUpdateJsDelivr() async {
-    final result = await _dio.get(
-      "https://cdn.jsdelivr.net/gh/$_repoOwner/$_repoName@$_repoBranch/document/app_version.json",
-      queryParameters: {
-        "ts": DateTime.now().millisecondsSinceEpoch,
-      },
-      options: Options(
-        responseType: ResponseType.json,
-      ),
+    Error.throwWithStackTrace(
+      lastError ?? StateError('No update fetcher available'),
+      lastStack ?? StackTrace.current,
     );
-    return parseVersionJson(result.data);
   }
 
-  /// 通过 GitHub Raw 检查版本配置文件
-  Future<VersionModel> checkUpdateGitHubRaw() async {
-    final result = await _dio.get(
-      "https://raw.githubusercontent.com/$_repoOwner/$_repoName/$_repoBranch/document/app_version.json",
-      queryParameters: {
-        "ts": DateTime.now().millisecondsSinceEpoch,
-      },
-      options: Options(
-        responseType: ResponseType.plain,
-      ),
-    );
-    return parseVersionJson(result.data);
+  Future<VersionModel> checkUpdate() {
+    // 优先直连 GitHub Releases API，失败后依次回退至反代源
+    return runCheckUpdateWithFallbacks([
+      () => checkUpdateGitHubRelease(),
+      for (final proxy in githubProxyPrefixes)
+        () => checkUpdateGitHubRelease(proxyPrefix: proxy),
+    ]);
   }
 
-  /// 兜底通过 GitHub Releases API 检查最新版本
-  Future<VersionModel> checkUpdateGitHubRelease() async {
+  /// 通过 GitHub Releases API（支持反代前缀）检查最新版本
+  Future<VersionModel> checkUpdateGitHubRelease({String? proxyPrefix}) async {
+    final url = proxyPrefix == null
+        ? githubLatestReleaseUrl
+        : buildProxiedUrl(proxyPrefix, githubLatestReleaseUrl);
     final result = await _dio.get(
-      "https://api.github.com/repos/$_repoOwner/$_repoName/releases/latest",
+      url,
       options: Options(
         headers: const {
           'Accept': 'application/vnd.github+json',
         },
-        responseType: ResponseType.json,
+        responseType: ResponseType.plain,
       ),
     );
     return parseGitHubRelease(result.data);
