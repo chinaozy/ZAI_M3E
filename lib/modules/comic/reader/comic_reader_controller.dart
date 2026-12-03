@@ -117,6 +117,9 @@ class ComicReaderController extends BaseController {
   /// 当前时间（HH:mm）
   RxString currentTime = "".obs;
 
+  /// 已观测到的竖向模式每页高度（占视口高度比例）
+  final Map<int, double> _verticalItemHeightRatios = <int, double>{};
+
   @override
   void onInit() {
     initConnectivity();
@@ -227,19 +230,125 @@ class ComicReaderController extends BaseController {
     super.onClose();
   }
 
+  double _estimatedVerticalHeightRatio(int index) {
+    final measured = _verticalItemHeightRatios[index];
+    if (measured != null && measured > 0) {
+      return measured;
+    }
+    final urls = detail.value.pageUrls;
+    if (index >= 0 && index < urls.length && urls[index] == 'TC') {
+      return 0.35;
+    }
+    var sum = 0.0;
+    var count = 0;
+    _verticalItemHeightRatios.forEach((i, ratio) {
+      if (ratio > 0 && !(i >= 0 && i < urls.length && urls[i] == 'TC')) {
+        sum += ratio;
+        count++;
+      }
+    });
+    return count > 0 ? sum / count : 0.65;
+  }
+
+  /// 从末尾（含吐槽页）向前累加页面高度，直到刚好超过一屏（> 1.0），
+  /// 返回该起始页索引；若整章不足一屏则返回 pageCount。
+  @visibleForTesting
+  static int resolveVerticalTailStartIndex({
+    required int pageCount,
+    required double Function(int index) heightRatioOf,
+  }) {
+    if (pageCount <= 1) {
+      return pageCount;
+    }
+    var acc = 0.0;
+    for (var i = pageCount - 1; i >= 0; i--) {
+      acc += heightRatioOf(i).clamp(0.0, double.infinity);
+      if (acc > 1.0) {
+        return i == 0 ? 1 : i;
+      }
+    }
+    return pageCount;
+  }
+
+  int verticalTailStartIndex() {
+    return resolveVerticalTailStartIndex(
+      pageCount: detail.value.pageUrls.length,
+      heightRatioOf: _estimatedVerticalHeightRatio,
+    );
+  }
+
+  @visibleForTesting
+  static int resolveVerticalCurrentIndex({
+    required Iterable<ItemPosition> positions,
+    required int pageCount,
+    required int tailStartIndex,
+  }) {
+    if (pageCount <= 0) {
+      return 0;
+    }
+    final pageItems =
+        positions.where((p) => p.index >= 0 && p.index < pageCount).toList();
+    if (pageItems.isEmpty) {
+      return 0;
+    }
+
+    int? bottomCandidate;
+    for (final pos in pageItems) {
+      if (pos.index >= tailStartIndex && pos.itemTrailingEdge <= 1.005) {
+        if (bottomCandidate == null || pos.index > bottomCandidate) {
+          bottomCandidate = pos.index;
+        }
+      }
+    }
+    if (bottomCandidate != null) {
+      return bottomCandidate;
+    }
+
+    ItemPosition? topPos;
+    for (final pos in pageItems) {
+      if (pos.itemTrailingEdge > 0) {
+        if (topPos == null || pos.itemTrailingEdge < topPos.itemTrailingEdge) {
+          topPos = pos;
+        }
+      }
+    }
+    var index = topPos?.index ?? pageItems.first.index;
+    if (tailStartIndex > 0 &&
+        tailStartIndex < pageCount &&
+        index >= tailStartIndex) {
+      index = tailStartIndex - 1;
+    }
+    return index.clamp(0, pageCount - 1);
+  }
+
   void updateItemPosition() {
-    var items = itemPositionsListener.itemPositions.value;
+    if (direction.value != ReaderDirection.kUpToDown) {
+      return;
+    }
+    final pageCount = detail.value.pageUrls.length;
+    if (pageCount <= 0) {
+      return;
+    }
+    final items = itemPositionsListener.itemPositions.value;
     if (items.isEmpty) {
       return;
     }
 
-    var index = items
-        .where((ItemPosition position) => position.itemTrailingEdge > 0)
-        .reduce((ItemPosition min, ItemPosition position) =>
-            position.itemTrailingEdge < min.itemTrailingEdge ? position : min)
-        .index;
+    for (final pos in items) {
+      if (pos.index >= 0 && pos.index < pageCount) {
+        final h = pos.itemTrailingEdge - pos.itemLeadingEdge;
+        if (h > 0) {
+          _verticalItemHeightRatios[pos.index] = h;
+        }
+      }
+    }
 
-    currentIndex.value = index;
+    final tailStart = verticalTailStartIndex();
+    currentIndex.value = resolveVerticalCurrentIndex(
+      positions: items,
+      pageCount: pageCount,
+      tailStartIndex: tailStart,
+    );
   }
 
   /// 加载信息
@@ -247,6 +356,7 @@ class ComicReaderController extends BaseController {
     try {
       pageLoadding.value = true;
       pageError.value = false;
+      _verticalItemHeightRatios.clear();
 
       detail.value = ComicChapterDetail.empty();
       var chapterId = chapters[chapterIndex.value].chapterId;
@@ -453,20 +563,34 @@ class ComicReaderController extends BaseController {
 
   /// 跳转页数
   void jumpToPage(int page, {bool anime = false}) {
+    final pageCount = detail.value.pageUrls.length;
+    if (pageCount <= 0) {
+      return;
+    }
+    final targetPage = page.clamp(0, pageCount - 1);
     //竖向
     if (direction.value == ReaderDirection.kUpToDown) {
-      itemScrollController.jumpTo(index: page);
+      if (!itemScrollController.isAttached) {
+        return;
+      }
+      final tailStart = verticalTailStartIndex();
+      if (targetPage >= tailStart) {
+        itemScrollController.jumpTo(index: targetPage + 1, alignment: 1.0);
+      } else {
+        itemScrollController.jumpTo(index: targetPage, alignment: 0.0);
+      }
+      currentIndex.value = targetPage;
     } else {
       anime && pageAnimation
-          ? preloadPageController.animateToPage(page,
+          ? preloadPageController.animateToPage(targetPage,
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic)
-          : preloadPageController.jumpToPage(page);
+          : preloadPageController.jumpToPage(targetPage);
     }
   }
 
   /// 查看吐槽
-  void showComment() {
+  void showComment({bool autoFocusInput = false}) {
     setShowControls();
     final TextEditingController tucaoController = TextEditingController();
     final darkTheme = AppStyle.m3eDarkTheme;
@@ -599,6 +723,7 @@ class ComicReaderController extends BaseController {
                         Expanded(
                           child: TextField(
                             controller: tucaoController,
+                            autofocus: autoFocusInput,
                             textInputAction: TextInputAction.send,
                             style: TextStyle(color: colorScheme.onSurface),
                             onSubmitted: (e) {

@@ -379,7 +379,7 @@ class ComicReaderPage extends GetView<ComicReaderController> {
             var url = controller.detail.value.pageUrls[i];
             if (i == controller.detail.value.pageUrls.length - 1 &&
                 url == "TC") {
-              return buildViewPoints();
+              return buildViewPoints(context);
             }
             return PhotoView.customChild(
               wantKeepAlive: true,
@@ -402,7 +402,7 @@ class ComicReaderPage extends GetView<ComicReaderController> {
   }
 
   Widget buildVertical(BuildContext context, ColorScheme colorScheme) {
-    final viewportHeight = MediaQuery.sizeOf(context).height;
+    final pageCount = controller.detail.value.pageUrls.length;
     return EasyRefresh(
       header: const M3ERefreshHeader(triggerOffset: 80),
       footer: const M3EReaderFooter(triggerOffset: 80),
@@ -415,15 +415,15 @@ class ComicReaderPage extends GetView<ComicReaderController> {
       },
       child: ScrollablePositionedList.builder(
         itemScrollController: controller.itemScrollController,
-        itemCount: controller.detail.value.pageUrls.length,
+        itemCount: pageCount > 0 ? pageCount + 1 : 0,
         itemPositionsListener: controller.itemPositionsListener,
         itemBuilder: (_, i) {
-          if (i == controller.detail.value.pageUrls.length - 1 &&
+          if (i == pageCount) {
+            return const SizedBox.shrink();
+          }
+          if (i == pageCount - 1 &&
               controller.detail.value.pageUrls[i] == "TC") {
-            return ConstrainedBox(
-              constraints: BoxConstraints(minHeight: viewportHeight),
-              child: buildViewPoints(shrinkWrap: true),
-            );
+            return buildViewPoints(context, shrinkWrap: true);
           }
           var url = controller.detail.value.pageUrls[i];
           return Container(
@@ -511,83 +511,26 @@ class ComicReaderPage extends GetView<ComicReaderController> {
     );
   }
 
-  Widget buildViewPoints({bool shrinkWrap = false}) {
-    final darkTheme = AppStyle.m3eDarkTheme;
-    final colorScheme = darkTheme.colorScheme;
-    final textTheme = darkTheme.textTheme;
+  Widget buildViewPoints(BuildContext context, {bool shrinkWrap = false}) {
+    final maxContentHeight = MediaQuery.sizeOf(context).height * 0.6;
     return Obx(
-      () => ListView(
-        shrinkWrap: shrinkWrap,
-        physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
-        padding: EdgeInsets.fromLTRB(
-          16,
-          shrinkWrap ? 20 : AppStyle.statusBarHeight + 24,
-          16,
-          24 + AppStyle.bottomBarHeight,
-        ),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerLow,
-              borderRadius: AppStyle.radius24,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  "吐槽 (${controller.viewPoints.length})",
-                  style: textTheme.titleMedium?.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                AppStyle.vGap12,
-                if (controller.viewPoints.isEmpty)
-                  const M3EEmptyViewPointsWidget()
-                else ...[
-                  SelectionArea(
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: controller.viewPoints
-                          .take(10)
-                          .map(
-                            (e) => Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colorScheme.surfaceContainerHigh,
-                                borderRadius: AppStyle.radiusFull,
-                              ),
-                              child: Text(
-                                e.content,
-                                style: textTheme.bodyMedium?.copyWith(
-                                  color: colorScheme.onSurface,
-                                ),
-                              ),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Center(
-                    child: M3EButton(
-                      style: M3EButtonStyle.tonal,
-                      size: M3EButtonSize.sm,
-                      onPressed: controller.showComment,
-                      child: const Text("查看更多"),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
+      () {
+        final hasNext =
+            controller.chapterIndex.value < controller.chapters.length - 1;
+        final nextTitle = hasNext
+            ? controller.chapters[controller.chapterIndex.value + 1].chapterTitle
+            : null;
+        return ComicViewPointsSection(
+          viewPointTexts: controller.viewPoints.map((e) => e.content).toList(),
+          maxContentHeight: maxContentHeight,
+          shrinkWrap: shrinkWrap,
+          onOpenComment: (autoFocus) =>
+              controller.showComment(autoFocusInput: autoFocus),
+          nextChapterTitle: nextTitle,
+          readerDirection: controller.direction.value,
+          onNextChapter: hasNext ? controller.nextChapter : null,
+        );
+      },
     );
   }
 
@@ -673,6 +616,267 @@ class ComicReaderPage extends GetView<ComicReaderController> {
           AppStyle.hGap8,
         ],
       ),
+    );
+  }
+}
+
+/// 漫画吐槽尾页内容组件：限高 0.6 倍屏幕高度，超长折叠并展示下一话提示
+class ComicViewPointsSection extends StatefulWidget {
+  final List<String> viewPointTexts;
+  final double maxContentHeight;
+  final bool shrinkWrap;
+  final ValueChanged<bool> onOpenComment;
+  final String? nextChapterTitle;
+  final int readerDirection;
+  final VoidCallback? onNextChapter;
+
+  const ComicViewPointsSection({
+    super.key,
+    required this.viewPointTexts,
+    required this.maxContentHeight,
+    this.shrinkWrap = false,
+    required this.onOpenComment,
+    this.nextChapterTitle,
+    this.readerDirection = ReaderDirection.kLeftToRight,
+    this.onNextChapter,
+  });
+
+  @override
+  State<ComicViewPointsSection> createState() => _ComicViewPointsSectionState();
+}
+
+class _ComicViewPointsSectionState extends State<ComicViewPointsSection> {
+  final ScrollController _scrollController = ScrollController();
+  bool _hasOverflow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleOverflowSync();
+  }
+
+  @override
+  void didUpdateWidget(covariant ComicViewPointsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.viewPointTexts.length != oldWidget.viewPointTexts.length ||
+        widget.maxContentHeight != oldWidget.maxContentHeight) {
+      if (widget.viewPointTexts.isEmpty && _hasOverflow) {
+        _hasOverflow = false;
+      }
+      _scheduleOverflowSync();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scheduleOverflowSync() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _syncOverflowFromController();
+    });
+  }
+
+  void _syncOverflowFromController() {
+    if (!_scrollController.hasClients) {
+      _setOverflow(false);
+      return;
+    }
+    _setOverflow(_scrollController.position.maxScrollExtent > 0.5);
+  }
+
+  void _setOverflow(bool overflow) {
+    if (_hasOverflow == overflow || !mounted) {
+      return;
+    }
+    setState(() {
+      _hasOverflow = overflow;
+    });
+  }
+
+  Widget _buildNextChapterPill(ColorScheme colorScheme, TextTheme textTheme) {
+    final nextTitle = widget.nextChapterTitle;
+    if (nextTitle == null) {
+      return Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHigh,
+            borderRadius: AppStyle.radiusFull,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Remix.checkbox_circle_line,
+                size: 16,
+                color: colorScheme.onSurfaceVariant,
+              ),
+              AppStyle.hGap8,
+              Text(
+                "已读完最新一话",
+                style: textTheme.labelLarge?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final isRtl = widget.readerDirection == ReaderDirection.kRightToLeft;
+    final isVertical = widget.readerDirection == ReaderDirection.kUpToDown;
+    final IconData directionIcon = isRtl
+        ? Remix.arrow_left_line
+        : (isVertical ? Remix.arrow_down_line : Remix.arrow_right_line);
+    final iconWidget = Icon(
+      directionIcon,
+      size: 16,
+      color: colorScheme.primary,
+    );
+    final textWidget = Flexible(
+      child: Text(
+        "下一话：$nextTitle",
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: textTheme.labelLarge?.copyWith(
+          color: colorScheme.onSurface,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+
+    return Center(
+      child: Material(
+        color: colorScheme.surfaceContainerHigh,
+        borderRadius: AppStyle.radiusFull,
+        child: InkWell(
+          borderRadius: AppStyle.radiusFull,
+          onTap: widget.onNextChapter,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: isRtl || isVertical
+                  ? [iconWidget, AppStyle.hGap8, textWidget]
+                  : [textWidget, AppStyle.hGap8, iconWidget],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final darkTheme = AppStyle.m3eDarkTheme;
+    final colorScheme = darkTheme.colorScheme;
+    final textTheme = darkTheme.textTheme;
+    return ListView(
+      shrinkWrap: widget.shrinkWrap,
+      physics: widget.shrinkWrap ? const NeverScrollableScrollPhysics() : null,
+      padding: EdgeInsets.fromLTRB(
+        16,
+        widget.shrinkWrap ? 20 : AppStyle.statusBarHeight + 24,
+        16,
+        24 + AppStyle.bottomBarHeight,
+      ),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerLow,
+            borderRadius: AppStyle.radius24,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                "吐槽 (${widget.viewPointTexts.length})",
+                style: textTheme.titleMedium?.copyWith(
+                  color: colorScheme.onSurface,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              AppStyle.vGap12,
+              if (widget.viewPointTexts.isEmpty) ...[
+                const M3EEmptyViewPointsWidget(),
+                const SizedBox(height: 12),
+                Center(
+                  child: M3EButton.icon(
+                    style: M3EButtonStyle.tonal,
+                    size: M3EButtonSize.sm,
+                    onPressed: () => widget.onOpenComment(true),
+                    icon: const Icon(Remix.chat_smile_2_line, size: 18),
+                    label: const Text("吐槽一下"),
+                  ),
+                ),
+              ] else ...[
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: widget.maxContentHeight),
+                  child: NotificationListener<ScrollMetricsNotification>(
+                    onNotification: (notification) {
+                      _setOverflow(notification.metrics.maxScrollExtent > 0.5);
+                      return false;
+                    },
+                    child: SingleChildScrollView(
+                      controller: _scrollController,
+                      physics: const NeverScrollableScrollPhysics(),
+                      child: SelectionArea(
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: widget.viewPointTexts
+                              .map(
+                                (text) => Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.surfaceContainerHigh,
+                                    borderRadius: AppStyle.radiusFull,
+                                  ),
+                                  child: Text(
+                                    text,
+                                    style: textTheme.bodyMedium?.copyWith(
+                                      color: colorScheme.onSurface,
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Center(
+                  child: M3EButton.icon(
+                    style: M3EButtonStyle.tonal,
+                    size: M3EButtonSize.sm,
+                    onPressed: () => widget.onOpenComment(!_hasOverflow),
+                    icon: Icon(
+                      _hasOverflow
+                          ? Remix.chat_3_line
+                          : Remix.chat_smile_2_line,
+                      size: 18,
+                    ),
+                    label: Text(_hasOverflow ? "查看更多" : "吐槽一下"),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _buildNextChapterPill(colorScheme, textTheme),
+      ],
     );
   }
 }
