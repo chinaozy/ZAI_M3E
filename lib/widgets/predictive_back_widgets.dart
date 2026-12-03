@@ -9,6 +9,7 @@ import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/routes/route_path.dart';
 import 'package:zai_m3e/services/app_settings_service.dart';
 
 /// M3E 预测性返回页面转场（`material_ui`）：
@@ -22,7 +23,64 @@ class M3EPredictiveBackPageTransitionsBuilder extends PageTransitionsBuilder {
   Duration get transitionDuration => const Duration(milliseconds: 260);
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 220);
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 240);
+
+  @visibleForTesting
+  static ({double scale, double dx, double dy, double radius, bool isRightEdge})
+      computePreviewMetrics({
+    required Size size,
+    required double progress,
+    required double rawDy,
+    required bool isRightEdge,
+  }) {
+    final p = progress.clamp(0.0, 1.0);
+    final scale = 1.0 - 0.20 * p;
+    final xMax = ((size.width / 20.0) - 8.0).clamp(0.0, double.infinity);
+    // 手指越贴近屏幕边缘（p 越小，页面越接近原尺寸），允许的垂直跟随摆动幅度越小；边缘处为 0
+    final yMax =
+        (((size.height / 20.0) - 8.0).clamp(0.0, double.infinity)) * p;
+    final dx = (isRightEdge ? -xMax : xMax) * p;
+    final dy = clampDouble(rawDy / size.height, -1.0, 1.0) * yMax;
+    final radius = 32.0 * p;
+    return (
+      scale: scale,
+      dx: dx,
+      dy: dy,
+      radius: radius,
+      isRightEdge: isRightEdge,
+    );
+  }
+
+  @visibleForTesting
+  static ({double scale, double dx, double dy, double radius, double opacity})
+      computeCommitExitMetrics({
+    required Size size,
+    required double animationValue,
+    required double commitScale,
+    required double commitDx,
+    required double commitDy,
+    required double commitRadius,
+    required bool commitRightEdge,
+  }) {
+    final rawT = (1.0 - animationValue).clamp(0.0, 1.0);
+    // 先慢后快退场曲线：松手后平滑加速滑出并渐隐，避免瞬间消失感
+    final moveT = Curves.easeInCubic.transform(rawT);
+    final fadeT = Curves.easeInSine.transform(rawT);
+    final scale =
+        lerpDouble(commitScale, commitScale - 0.10, moveT) ?? commitScale;
+    final targetDx = commitDx +
+        (commitRightEdge ? -size.width * 0.16 : size.width * 0.16);
+    final dx = lerpDouble(commitDx, targetDx, moveT) ?? commitDx;
+    final radius = lerpDouble(commitRadius, 36.0, moveT) ?? commitRadius;
+    final opacity = (1.0 - fadeT).clamp(0.0, 1.0);
+    return (
+      scale: scale,
+      dx: dx,
+      dy: commitDy,
+      radius: radius,
+      opacity: opacity,
+    );
+  }
 
   @override
   Widget buildTransitions<T>(
@@ -49,7 +107,7 @@ class LegacyM3EPredictiveBackPageTransitionsBuilder
   Duration get transitionDuration => const Duration(milliseconds: 260);
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 220);
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 240);
 
   @override
   Widget buildTransitions<T>(
@@ -123,7 +181,7 @@ class M3EGetPageRoute<T> extends GetPageRoute<T> {
 
   @override
   Duration get reverseTransitionDuration =>
-      _isEInkMode ? Duration.zero : const Duration(milliseconds: 220);
+      _isEInkMode ? Duration.zero : const Duration(milliseconds: 240);
 
   @override
   Widget buildTransitions(
@@ -212,7 +270,13 @@ class _GuardedPredictiveBackPageTransitionState
     super.dispose();
   }
 
+  bool get _shouldUseRasterSnapshot =>
+      widget.route.settings.name == RoutePath.kNovelReader;
+
   void _captureSnapshot() {
+    if (!_shouldUseRasterSnapshot) {
+      return;
+    }
     final renderObject = _boundaryKey.currentContext?.findRenderObject();
     if (renderObject is! RenderRepaintBoundary ||
         renderObject.debugNeedsPaint ||
@@ -274,21 +338,13 @@ class _GuardedPredictiveBackPageTransitionState
 
   ({double scale, double dx, double dy, double radius, bool isRightEdge})
       _computePreviewMetrics(Size size, double progress) {
-    final p = progress.clamp(0.0, 1.0);
-    final scale = 1.0 - 0.10 * p;
-    final xMax = (size.width / 20.0) - 8.0;
-    final yMax = (size.height / 20.0) - 8.0;
     final isRightEdge = _currentEvent?.swipeEdge == SwipeEdge.right;
-    final dx = (isRightEdge ? -xMax : xMax) * p;
     final rawDy = (_currentEvent?.touchOffset?.dy ?? 0) -
         (_startEvent?.touchOffset?.dy ?? 0);
-    final dy = clampDouble(rawDy / size.height, -1.0, 1.0) * yMax;
-    final radius = 32.0 * p;
-    return (
-      scale: scale,
-      dx: dx,
-      dy: dy,
-      radius: radius,
+    return M3EPredictiveBackPageTransitionsBuilder.computePreviewMetrics(
+      size: size,
+      progress: progress,
+      rawDy: rawDy,
       isRightEdge: isRightEdge,
     );
   }
@@ -368,17 +424,21 @@ class _GuardedPredictiveBackPageTransitionState
           // Flutter's TransitionRoute._handleDragEnd keeps popGestureInProgress == true
           // and reverses animation from 1.0 -> 0.0 after commit; evaluate _isCommitted first
           // so the exit continues seamlessly from the snapshot instead of jumping back to 1.0.
-          final rawT = (1.0 - widget.animation.value).clamp(0.0, 1.0);
-          final curvedT = Curves.easeOutCubic.transform(rawT);
-          scale = lerpDouble(_commitScale, _commitScale - 0.08, curvedT) ??
-              _commitScale;
-          final targetDx = _commitDx +
-              (_commitRightEdge ? -size.width * 0.16 : size.width * 0.16);
-          dx = lerpDouble(_commitDx, targetDx, curvedT) ?? _commitDx;
-          dy = _commitDy;
-          radius = lerpDouble(_commitRadius, 36.0, curvedT) ?? _commitRadius;
-          opacity =
-              (1.0 - Curves.easeInOutCubic.transform(rawT)).clamp(0.0, 1.0);
+          final exitMetrics =
+              M3EPredictiveBackPageTransitionsBuilder.computeCommitExitMetrics(
+            size: size,
+            animationValue: widget.animation.value,
+            commitScale: _commitScale,
+            commitDx: _commitDx,
+            commitDy: _commitDy,
+            commitRadius: _commitRadius,
+            commitRightEdge: _commitRightEdge,
+          );
+          scale = exitMetrics.scale;
+          dx = exitMetrics.dx;
+          dy = exitMetrics.dy;
+          radius = exitMetrics.radius;
+          opacity = exitMetrics.opacity;
         } else if (widget.route.popGestureInProgress) {
           final metrics = _computePreviewMetrics(
             size,

@@ -1251,6 +1251,114 @@ void main() {
         'https://github.com/chinaozy/ZAI_M3E/releases/tag/v2.1.0',
       );
     });
+
+    test(
+        'M3EPredictiveBackPageTransitionsBuilder clamps vertical swing near edge and accelerates commit exit',
+        () {
+      const size = Size(400, 800);
+
+      final edgeUp = M3EPredictiveBackPageTransitionsBuilder.computePreviewMetrics(
+        size: size,
+        progress: 0.0,
+        rawDy: 240.0,
+        isRightEdge: false,
+      );
+      final edgeDown =
+          M3EPredictiveBackPageTransitionsBuilder.computePreviewMetrics(
+        size: size,
+        progress: 0.0,
+        rawDy: -240.0,
+        isRightEdge: true,
+      );
+      expect(edgeUp.dy, 0.0);
+      expect(edgeDown.dy, 0.0);
+
+      final p02 = M3EPredictiveBackPageTransitionsBuilder.computePreviewMetrics(
+        size: size,
+        progress: 0.2,
+        rawDy: 240.0,
+        isRightEdge: false,
+      );
+      final p06 = M3EPredictiveBackPageTransitionsBuilder.computePreviewMetrics(
+        size: size,
+        progress: 0.6,
+        rawDy: 240.0,
+        isRightEdge: false,
+      );
+      final p10 = M3EPredictiveBackPageTransitionsBuilder.computePreviewMetrics(
+        size: size,
+        progress: 1.0,
+        rawDy: 240.0,
+        isRightEdge: false,
+      );
+      expect(p02.dy, greaterThan(0.0));
+      expect(p06.dy, greaterThan(p02.dy));
+      expect(p10.dy, greaterThan(p06.dy));
+      expect(p10.dy, lessThanOrEqualTo((size.height / 20.0) - 8.0));
+
+      final exitStart =
+          M3EPredictiveBackPageTransitionsBuilder.computeCommitExitMetrics(
+        size: size,
+        animationValue: 1.0,
+        commitScale: 0.94,
+        commitDx: 8.0,
+        commitDy: 4.0,
+        commitRadius: 19.2,
+        commitRightEdge: false,
+      );
+      final exitEarly =
+          M3EPredictiveBackPageTransitionsBuilder.computeCommitExitMetrics(
+        size: size,
+        animationValue: 0.75,
+        commitScale: 0.94,
+        commitDx: 8.0,
+        commitDy: 4.0,
+        commitRadius: 19.2,
+        commitRightEdge: false,
+      );
+      final exitMid =
+          M3EPredictiveBackPageTransitionsBuilder.computeCommitExitMetrics(
+        size: size,
+        animationValue: 0.5,
+        commitScale: 0.94,
+        commitDx: 8.0,
+        commitDy: 4.0,
+        commitRadius: 19.2,
+        commitRightEdge: false,
+      );
+      final exitEndLeft =
+          M3EPredictiveBackPageTransitionsBuilder.computeCommitExitMetrics(
+        size: size,
+        animationValue: 0.0,
+        commitScale: 0.94,
+        commitDx: 8.0,
+        commitDy: 4.0,
+        commitRadius: 19.2,
+        commitRightEdge: false,
+      );
+      final exitEndRight =
+          M3EPredictiveBackPageTransitionsBuilder.computeCommitExitMetrics(
+        size: size,
+        animationValue: 0.0,
+        commitScale: 0.94,
+        commitDx: -8.0,
+        commitDy: 4.0,
+        commitRadius: 19.2,
+        commitRightEdge: true,
+      );
+
+      expect(exitStart.dx, 8.0);
+      expect(exitStart.scale, 0.94);
+      expect(exitStart.opacity, 1.0);
+      expect(exitEarly.opacity, greaterThan(0.90));
+
+      final firstHalfDelta = exitMid.dx - exitStart.dx;
+      final secondHalfDelta = exitEndLeft.dx - exitMid.dx;
+      expect(firstHalfDelta, lessThan(secondHalfDelta));
+      expect(exitEndLeft.dx - 8.0, closeTo(size.width * 0.30, 1e-6));
+      expect(exitEndRight.dx - (-8.0), closeTo(-size.width * 0.30, 1e-6));
+      expect(exitEndLeft.opacity, 0.0);
+    });
   });
 }
 
