@@ -8,9 +8,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_ui/material_ui.dart' as mui;
 import 'package:photo_view/photo_view.dart';
 import 'package:remixicon/remixicon.dart';
+import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
+import 'package:zai_m3e/app/app_constant.dart';
 import 'package:zai_m3e/app/app_style.dart';
 import 'package:zai_m3e/app/m3e_theme.dart';
 import 'package:zai_m3e/app/utils.dart';
+import 'package:zai_m3e/modules/comic/reader/comic_reader_controller.dart';
+import 'package:zai_m3e/modules/comic/reader/comic_reader_page.dart';
 import 'package:zai_m3e/modules/novel/reader/novel_horizontal_reader.dart';
 import 'package:zai_m3e/requests/common_request.dart';
 import 'package:zai_m3e/routes/deep_link_resolver.dart';
@@ -714,7 +718,7 @@ void main() {
           matching: find.byType(Transform),
         ),
       ).firstWhere((t) => t.transform.storage[0] < 0.99);
-      expect(midDragScaleTransform.transform.storage[0], closeTo(0.95, 0.01));
+      expect(midDragScaleTransform.transform.storage[0], closeTo(0.90, 0.01));
 
       await sendBackGesture('commitBackGesture');
       await tester.pump();
@@ -733,7 +737,7 @@ void main() {
         ),
       ).firstWhere((t) => t.transform.storage[0] < 0.99);
       final scale16 = scaleTransform16.transform.storage[0];
-      expect(scale16, lessThan(0.96));
+      expect(scale16, lessThan(0.91));
       expect(opacityAfterCommit.opacity, lessThan(1.0));
 
       await tester.pump(const Duration(milliseconds: 110));
@@ -1355,9 +1359,305 @@ void main() {
       final firstHalfDelta = exitMid.dx - exitStart.dx;
       final secondHalfDelta = exitEndLeft.dx - exitMid.dx;
       expect(firstHalfDelta, lessThan(secondHalfDelta));
-      expect(exitEndLeft.dx - 8.0, closeTo(size.width * 0.30, 1e-6));
-      expect(exitEndRight.dx - (-8.0), closeTo(-size.width * 0.30, 1e-6));
+      expect(exitEndLeft.dx - 8.0, closeTo(size.width * 0.16, 1e-6));
+      expect(exitEndRight.dx - (-8.0), closeTo(-size.width * 0.16, 1e-6));
       expect(exitEndLeft.opacity, 0.0);
+    });
+
+    test(
+        'ComicReaderController vertical tail boundary and current index switch cleanly from top-aligned to bottom-aligned pages',
+        () {
+      final ratios = [0.7, 0.7, 0.4, 0.4, 0.35];
+      final tailStart = ComicReaderController.resolveVerticalTailStartIndex(
+        pageCount: ratios.length,
+        heightRatioOf: (i) => ratios[i],
+      );
+      expect(tailStart, 2);
+
+      // Short chapter fitting within 1 viewport has no tail bottom-aligned split
+      expect(
+        ComicReaderController.resolveVerticalTailStartIndex(
+          pageCount: 2,
+          heightRatioOf: (i) => i == 0 ? 0.5 : 0.3,
+        ),
+        2,
+      );
+
+      // Crossing tail page partially enters viewport before its bottom reaches 1.0 -> stays on page 1
+      final beforeTail2Bottom = [
+        const ItemPosition(index: 1, itemLeadingEdge: -0.1, itemTrailingEdge: 0.75),
+        const ItemPosition(index: 2, itemLeadingEdge: 0.75, itemTrailingEdge: 1.15),
+        const ItemPosition(index: 5, itemLeadingEdge: 1.55, itemTrailingEdge: 1.55),
+      ];
+      expect(
+        ComicReaderController.resolveVerticalCurrentIndex(
+          positions: beforeTail2Bottom,
+          pageCount: ratios.length,
+          tailStartIndex: tailStart,
+        ),
+        1,
+      );
+
+      // Tall crossing page occupies viewport alone before its bottom reaches 1.0 -> clamped to tailStart - 1
+      final tallTail2 = [
+        const ItemPosition(index: 2, itemLeadingEdge: -0.2, itemTrailingEdge: 1.2),
+      ];
+      expect(
+        ComicReaderController.resolveVerticalCurrentIndex(
+          positions: tallTail2,
+          pageCount: ratios.length,
+          tailStartIndex: tailStart,
+        ),
+        1,
+      );
+
+      // Page 2 bottom reaches <= 1.0, page 3 still > 1.0 -> currentIndex == 2
+      final atTail2Bottom = [
+        const ItemPosition(index: 1, itemLeadingEdge: -0.3, itemTrailingEdge: 0.58),
+        const ItemPosition(index: 2, itemLeadingEdge: 0.58, itemTrailingEdge: 0.98),
+        const ItemPosition(index: 3, itemLeadingEdge: 0.98, itemTrailingEdge: 1.38),
+      ];
+      expect(
+        ComicReaderController.resolveVerticalCurrentIndex(
+          positions: atTail2Bottom,
+          pageCount: ratios.length,
+          tailStartIndex: tailStart,
+        ),
+        2,
+      );
+
+      // Scrolled to end (viewPoints / 吐槽页 at index 4 bottom aligned at 1.0, sentinel at index 5)
+      final atBottomEnd = [
+        const ItemPosition(index: 2, itemLeadingEdge: -0.15, itemTrailingEdge: 0.25),
+        const ItemPosition(index: 3, itemLeadingEdge: 0.25, itemTrailingEdge: 0.65),
+        const ItemPosition(index: 4, itemLeadingEdge: 0.65, itemTrailingEdge: 1.0),
+        const ItemPosition(index: 5, itemLeadingEdge: 1.0, itemTrailingEdge: 1.0),
+      ];
+      expect(
+        ComicReaderController.resolveVerticalCurrentIndex(
+          positions: atBottomEnd,
+          pageCount: ratios.length,
+          tailStartIndex: tailStart,
+        ),
+        4,
+      );
+    });
+
+    testWidgets(
+        'ScrollablePositionedList footer sentinel aligns tail pages (including short 吐槽页) to bottom edge and resolves index accurately',
+        (tester) async {
+      final itemScrollController = ItemScrollController();
+      final itemPositionsListener = ItemPositionsListener.create();
+      final heights = <double>[420, 420, 240, 240, 180];
+      const viewportHeight = 600.0;
+      final tailStart = ComicReaderController.resolveVerticalTailStartIndex(
+        pageCount: heights.length,
+        heightRatioOf: (i) => heights[i] / viewportHeight,
+      );
+      expect(tailStart, 2);
+
+      await tester.pumpWidget(
+        wrapWithTheme(
+          SizedBox(
+            width: 400,
+            height: viewportHeight,
+            child: ScrollablePositionedList.builder(
+              itemScrollController: itemScrollController,
+              itemPositionsListener: itemPositionsListener,
+              itemCount: heights.length + 1,
+              itemBuilder: (_, i) {
+                if (i == heights.length) {
+                  return const SizedBox.shrink();
+                }
+                return SizedBox(height: heights[i], child: Text('Page $i'));
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Jump to leading page 1 -> top aligned to 0.0
+      itemScrollController.jumpTo(index: 1, alignment: 0.0);
+      await tester.pump();
+      final posAt1 = itemPositionsListener.itemPositions.value;
+      final page1Pos = posAt1.firstWhere((p) => p.index == 1);
+      expect(page1Pos.itemLeadingEdge, closeTo(0.0, 0.01));
+      expect(
+        ComicReaderController.resolveVerticalCurrentIndex(
+          positions: posAt1,
+          pageCount: heights.length,
+          tailStartIndex: tailStart,
+        ),
+        1,
+      );
+
+      // Jump to tail page 2 -> bottom aligned to 1.0 via index 3, alignment 1.0
+      itemScrollController.jumpTo(index: 3, alignment: 1.0);
+      await tester.pump();
+      final posAt2 = itemPositionsListener.itemPositions.value;
+      final page2Pos = posAt2.firstWhere((p) => p.index == 2);
+      expect(page2Pos.itemTrailingEdge, closeTo(1.0, 0.01));
+      expect(
+        ComicReaderController.resolveVerticalCurrentIndex(
+          positions: posAt2,
+          pageCount: heights.length,
+          tailStartIndex: tailStart,
+        ),
+        2,
+      );
+
+      // Jump to final short 吐槽页 (index 4) -> bottom aligned to 1.0 via sentinel index 5, alignment 1.0
+      itemScrollController.jumpTo(index: 5, alignment: 1.0);
+      await tester.pump();
+      final posAt4 = itemPositionsListener.itemPositions.value;
+      final page4Pos = posAt4.firstWhere((p) => p.index == 4);
+      expect(page4Pos.itemTrailingEdge, closeTo(1.0, 0.01));
+      expect(
+        ComicReaderController.resolveVerticalCurrentIndex(
+          positions: posAt4,
+          pageCount: heights.length,
+          tailStartIndex: tailStart,
+        ),
+        4,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'ComicViewPointsSection empty state shows 吐槽一下 button with icon and latest-chapter indicator',
+        (tester) async {
+      bool? autoFocusResult;
+      await tester.pumpWidget(
+        wrapWithTheme(
+          SizedBox(
+            width: 400,
+            height: 700,
+            child: ComicViewPointsSection(
+              viewPointTexts: const [],
+              maxContentHeight: 420,
+              shrinkWrap: true,
+              onOpenComment: (autoFocus) => autoFocusResult = autoFocus,
+              nextChapterTitle: null,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('吐槽一下'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(M3EButton),
+          matching: find.byIcon(Remix.chat_smile_2_line),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('查看更多'), findsNothing);
+      expect(find.text('已读完最新一话'), findsOneWidget);
+      expect(find.byIcon(Remix.checkbox_circle_line), findsOneWidget);
+
+      await tester.tap(find.text('吐槽一下'));
+      expect(autoFocusResult, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'ComicViewPointsSection caps overflow at 0.6x screen height and toggles 吐槽一下 vs 查看更多',
+        (tester) async {
+      bool? autoFocusResult;
+      await tester.pumpWidget(
+        wrapWithTheme(
+          SizedBox(
+            width: 360,
+            height: 700,
+            child: ComicViewPointsSection(
+              viewPointTexts: const ['第一条吐槽', '第二条吐槽'],
+              maxContentHeight: 420,
+              shrinkWrap: true,
+              onOpenComment: (autoFocus) => autoFocusResult = autoFocus,
+              nextChapterTitle: '第2话',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('吐槽一下'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(M3EButton),
+          matching: find.byIcon(Remix.chat_smile_2_line),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('查看更多'), findsNothing);
+      await tester.tap(find.text('吐槽一下'));
+      expect(autoFocusResult, isTrue);
+
+      final manyTexts = List.generate(40, (i) => '较长的一条漫画吐槽内容示例_$i');
+      await tester.pumpWidget(
+        wrapWithTheme(
+          SizedBox(
+            width: 360,
+            height: 700,
+            child: ComicViewPointsSection(
+              viewPointTexts: manyTexts,
+              maxContentHeight: 200,
+              shrinkWrap: true,
+              onOpenComment: (autoFocus) => autoFocusResult = autoFocus,
+              nextChapterTitle: '第2话',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final scrollSize =
+          tester.getSize(find.byType(SingleChildScrollView).first);
+      expect(scrollSize.height, lessThanOrEqualTo(200.0 + 0.5));
+      expect(find.text('查看更多'), findsOneWidget);
+      expect(find.byIcon(Remix.chat_3_line), findsOneWidget);
+      expect(find.text('吐槽一下'), findsNothing);
+      await tester.tap(find.text('查看更多'));
+      expect(autoFocusResult, isFalse);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'ComicViewPointsSection shows direction-aware next chapter pill and invokes callback on tap',
+        (tester) async {
+      for (final entry in <(int, IconData)>[
+        (ReaderDirection.kLeftToRight, Remix.arrow_right_line),
+        (ReaderDirection.kRightToLeft, Remix.arrow_left_line),
+        (ReaderDirection.kUpToDown, Remix.arrow_down_line),
+      ]) {
+        var tapped = false;
+        await tester.pumpWidget(
+          wrapWithTheme(
+            SizedBox(
+              width: 400,
+              height: 700,
+              child: ComicViewPointsSection(
+                viewPointTexts: const ['测试吐槽'],
+                maxContentHeight: 420,
+                shrinkWrap: true,
+                onOpenComment: (_) {},
+                nextChapterTitle: '第2话',
+                readerDirection: entry.$1,
+                onNextChapter: () => tapped = true,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('下一话：第2话'), findsOneWidget);
+        expect(find.byIcon(entry.$2), findsOneWidget);
+        await tester.tap(find.text('下一话：第2话'));
+        expect(tapped, isTrue);
+      }
+      expect(tester.takeException(), isNull);
     });
   });
 }
