@@ -1,7 +1,7 @@
 {
-    "version": "2.0.1",
-    "version_num": 20001,
-    "version_desc": "1. 默认启用 Monet 动态图标\n2. 更新开源主页链接并修复检查更新源\n3. 修复小说阅读器排版响应式更新与预测性返回性能卡顿",
+    "version": "2.0.2",
+    "version_num": 20002,
+    "version_desc": "1. 优化预测性返回动画边缘摆动限位、松手退场曲线与轻小说阅读器快照性能\n2. 改进漫画阅读器竖直滚动模式：取消吐槽页整屏补足，尾页按页面底部对齐计算进度与跳转\n3. 优化漫画吐槽尾页：限高 0.6 倍屏高折叠、“吐槽一下”按钮自动聚焦输入框，新增方向感知的下一话提示",
     "prerelease": false,
     "download_url": "https://github.com/chinaozy/ZAI_M3E/releases"
 }
