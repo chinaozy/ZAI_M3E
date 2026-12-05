@@ -1,7 +1,7 @@
 {
-    "version": "2.0.3",
-    "version_num": 20003,
-    "version_desc": "1. 修复检查更新因 CDN 缓存无法及时识别新版本的问题，改用 GitHub Releases API 直连并接入多个反代源回退\n2. 将更新提示弹窗升级为 Material 3 标准 AlertDialog",
+    "version": "2.1.0",
+    "version_num": 20100,
+    "version_desc": "1. 新增本地离线搜索索引与高级搜索筛选排序功能\n2. 重构离线作品详情、批量管理与章节选择页，修复取消下载异常\n3. 重建漫画专题页、修复专题详情接口并支持内置浏览器详情页跳转\n4. 新增网页端漫画回退接口、补全分类标签并修复章节排序方向\n5. 优化漫画与轻小说列表、浏览记录及评论卡片样式，清理迁移废弃 UI 代码并升级插件依赖",
     "prerelease": false,
     "download_url": "https://github.com/chinaozy/ZAI_M3E/releases"
 }
