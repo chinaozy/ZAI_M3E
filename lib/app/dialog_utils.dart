@@ -24,6 +24,26 @@ class _MouseScrollBehavior extends MaterialScrollBehavior {
 }
 
 class DialogUtils {
+  /// 使用 `material_ui` 的 [showDialog] 显示弹窗，避免旧版 `Get.dialog` 依赖已废弃的 `MaterialLocalizations`
+  static Future<T?> showAppDialog<T>(
+    Widget dialog, {
+    bool barrierDismissible = true,
+    Color? barrierColor,
+    bool useSafeArea = true,
+  }) {
+    final context = Get.overlayContext ?? Get.context;
+    if (context == null) {
+      return Future<T?>.value(null);
+    }
+    return showDialog<T>(
+      context: context,
+      barrierDismissible: barrierDismissible,
+      barrierColor: barrierColor,
+      useSafeArea: useSafeArea,
+      builder: (_) => dialog,
+    );
+  }
+
   /// 提示弹窗
   static Future<bool> showAlertDialog(
     String content, {
@@ -34,7 +54,7 @@ class DialogUtils {
     bool barrierDismissible = true,
     List<Widget>? actions,
   }) async {
-    var result = await Get.dialog(
+    var result = await showAppDialog(
       Builder(
         builder: (context) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: AppStyle.radius28),
@@ -81,7 +101,7 @@ class DialogUtils {
   /// 提示弹窗
   static Future<bool> showMessageDialog(String content,
       {String title = '', String confirm = '', bool selectable = false}) async {
-    var result = await Get.dialog(
+    var result = await showAppDialog(
       Builder(
         builder: (context) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: AppStyle.radius28),
@@ -117,7 +137,7 @@ class DialogUtils {
       String cancel = ''}) async {
     final TextEditingController textEditingController =
         TextEditingController(text: content);
-    var result = await Get.dialog(
+    var result = await showAppDialog(
       AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: AppStyle.radius28),
         title: Text(title),
@@ -161,7 +181,7 @@ class DialogUtils {
     T value, {
     String title = '',
   }) async {
-    var result = await Get.dialog(
+    var result = await showAppDialog(
       Builder(
         builder: (context) {
           final colorScheme = Theme.of(context).colorScheme;
@@ -220,7 +240,7 @@ class DialogUtils {
     String title = '',
   }) async {
     final entries = contents.entries.toList();
-    var result = await Get.dialog(
+    var result = await showAppDialog(
       Builder(
         builder: (context) {
           final colorScheme = Theme.of(context).colorScheme;
@@ -259,7 +279,7 @@ class DialogUtils {
   static void showImageViewer(int initIndex, List<String> images) {
     var index = initIndex.obs;
     final pageController = PageController(initialPage: index.value);
-    Get.dialog(
+    showAppDialog(
       Scaffold(
         backgroundColor: Colors.black87,
         body: Stack(

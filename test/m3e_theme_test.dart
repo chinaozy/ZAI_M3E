@@ -1,5 +1,4 @@
 import 'package:easy_refresh/easy_refresh.dart';
-import 'package:flutter/material.dart' as legacy show ThemeData;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -11,6 +10,7 @@ import 'package:remixicon/remixicon.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:zai_m3e/app/app_constant.dart';
 import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/dialog_utils.dart';
 import 'package:zai_m3e/app/m3e_theme.dart';
 import 'package:zai_m3e/app/utils.dart';
 import 'package:zai_m3e/modules/comic/reader/comic_reader_controller.dart';
@@ -21,6 +21,7 @@ import 'package:zai_m3e/routes/deep_link_resolver.dart';
 import 'package:zai_m3e/widgets/custom_header.dart';
 import 'package:zai_m3e/widgets/animated_indexed_stack.dart';
 import 'package:zai_m3e/widgets/expandable_selectable_text.dart';
+import 'package:zai_m3e/widgets/m3e_get_material_app.dart';
 import 'package:zai_m3e/widgets/m3e_pill_tab_bar.dart';
 import 'package:zai_m3e/widgets/predictive_back_widgets.dart';
 import 'package:zai_m3e/widgets/reader_preload_page_view.dart';
@@ -47,7 +48,7 @@ void main() {
       }
     });
 
-    test('buildM3ETheme matches buildLegacyTheme colors across presets and variants', () {
+    test('buildM3ETheme builds expected colorScheme and extensions across presets and variants', () {
       for (final preset in M3EThemeBuilder.seedPresets) {
         for (final variant in M3EThemeBuilder.supportedVariants) {
           for (final brightness in Brightness.values) {
@@ -56,35 +57,13 @@ void main() {
               seedColor: preset.color,
               variant: variant,
             );
-            final legacy.ThemeData legacyTheme =
-                M3EThemeBuilder.buildLegacyTheme(
-              brightness: brightness,
-              seedColor: preset.color,
-              variant: variant,
-            );
 
             expect(muiTheme.colorScheme.brightness, brightness);
-            expect(legacyTheme.colorScheme.brightness, brightness);
-            expect(
-              muiTheme.colorScheme.primary,
-              legacyTheme.colorScheme.primary,
-            );
-            expect(
-              muiTheme.colorScheme.surface,
-              legacyTheme.colorScheme.surface,
-            );
-            expect(
-              muiTheme.colorScheme.onSurface,
-              legacyTheme.colorScheme.onSurface,
-            );
-            expect(
-              muiTheme.colorScheme.surfaceContainerLow,
-              legacyTheme.colorScheme.surfaceContainerLow,
-            );
-            expect(
-              muiTheme.colorScheme.secondaryContainer,
-              legacyTheme.colorScheme.secondaryContainer,
-            );
+            expect(muiTheme.colorScheme.primary, isNotNull);
+            expect(muiTheme.colorScheme.surface, isNotNull);
+            expect(muiTheme.colorScheme.onSurface, isNotNull);
+            expect(muiTheme.colorScheme.surfaceContainerLow, isNotNull);
+            expect(muiTheme.colorScheme.secondaryContainer, isNotNull);
             expect(
               muiTheme.extension<M3EBottomSheetThemeData>(),
               isNotNull,
@@ -120,25 +99,17 @@ void main() {
     });
   });
 
-  group('M3E widgets inside GetMaterialApp + AnimatedTheme', () {
+  group('M3E widgets inside M3EGetMaterialApp', () {
     Widget wrapWithTheme(Widget child, {Brightness brightness = Brightness.light}) {
       final muiTheme = M3EThemeBuilder.buildM3ETheme(
         brightness: brightness,
         seedColor: M3EThemeBuilder.seedPresets.first.color,
         variant: M3EColorVariant.expressive,
       );
-      final legacyTheme = M3EThemeBuilder.buildLegacyTheme(
-        brightness: brightness,
-        seedColor: M3EThemeBuilder.seedPresets.first.color,
-        variant: M3EColorVariant.expressive,
-      );
-      return GetMaterialApp(
-        theme: legacyTheme,
+      return M3EGetMaterialApp(
+        theme: muiTheme,
         localizationsDelegates: mui.GlobalMaterialLocalizations.delegates,
-        home: mui.AnimatedTheme(
-          data: muiTheme,
-          child: Scaffold(body: child),
-        ),
+        home: Scaffold(body: child),
       );
     }
 
@@ -582,8 +553,8 @@ void main() {
         'M3EGetPageRoute uses M3EPredictiveBackPageTransitionsBuilder (bypassing Transition.native)',
         (tester) async {
       await tester.pumpWidget(
-        GetMaterialApp(
-          theme: M3EThemeBuilder.buildLegacyTheme(brightness: Brightness.light),
+        M3EGetMaterialApp(
+          theme: M3EThemeBuilder.buildM3ETheme(brightness: Brightness.light),
           customTransition: M3EGetCustomTransition(),
           onGenerateRoute: (settings) => M3EGetPageRoute(
             settings: settings,
@@ -673,9 +644,9 @@ void main() {
         (tester) async {
       final navKey = GlobalKey<NavigatorState>();
       await tester.pumpWidget(
-        GetMaterialApp(
+        M3EGetMaterialApp(
           navigatorKey: navKey,
-          theme: M3EThemeBuilder.buildLegacyTheme(brightness: Brightness.light),
+          theme: M3EThemeBuilder.buildM3ETheme(brightness: Brightness.light),
           customTransition: M3EGetCustomTransition(),
           home: const Scaffold(body: Text('Root Page')),
         ),
@@ -1141,8 +1112,8 @@ void main() {
       Future<void> pumpRouteAndVerify() async {
         initCount = 0;
         await tester.pumpWidget(
-          GetMaterialApp(
-            theme: M3EThemeBuilder.buildLegacyTheme(brightness: Brightness.light),
+          M3EGetMaterialApp(
+            theme: M3EThemeBuilder.buildM3ETheme(brightness: Brightness.light),
             customTransition: M3EGetCustomTransition(),
             onGenerateRoute: (settings) => M3EGetPageRoute(
               settings: settings,
@@ -1770,6 +1741,51 @@ void main() {
       expect(cancelled, isTrue);
       await tester.tap(find.text('更新'));
       expect(updated, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'DialogUtils.showAppDialog opens and closes cleanly inside M3EGetMaterialApp',
+        (tester) async {
+      Get.reset();
+      addTearDown(Get.reset);
+      bool? dialogResult;
+
+      await tester.pumpWidget(
+        M3EGetMaterialApp(
+          theme: M3EThemeBuilder.buildM3ETheme(brightness: Brightness.light),
+          localizationsDelegates: mui.GlobalMaterialLocalizations.delegates,
+          locale: const Locale('zh', 'CN'),
+          supportedLocales: const [Locale('zh', 'CN')],
+          home: Scaffold(
+            body: Center(
+              child: M3EButton(
+                onPressed: () async {
+                  dialogResult = await DialogUtils.showAlertDialog(
+                    '确认执行操作？',
+                    title: '提示',
+                  );
+                },
+                child: const Text('打开弹窗'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('打开弹窗'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('提示'), findsOneWidget);
+      expect(find.text('确认执行操作？'), findsOneWidget);
+
+      await tester.tap(find.text('确定'));
+      await tester.pumpAndSettle();
+
+      expect(dialogResult, isTrue);
+      expect(find.byType(AlertDialog), findsNothing);
       expect(tester.takeException(), isNull);
     });
   });

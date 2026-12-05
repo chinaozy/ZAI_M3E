@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zai_m3e/app/app_color.dart';
 import 'package:zai_m3e/app/controller/base_controller.dart';
 import 'package:zai_m3e/app/log.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
 import 'package:zai_m3e/services/user_service.dart';
 import 'package:get/get.dart';
 
@@ -22,7 +23,9 @@ class WebViewPageController extends BaseController {
     webViewController.setJavaScriptMode(JavaScriptMode.unrestricted);
 
     webViewController.setBackgroundColor(
-        Get.isDarkMode ? Colors.black : AppColor.backgroundColor);
+        AppSettingsService.instance.isDarkMode
+            ? Colors.black
+            : AppColor.backgroundColor);
     webViewController.setNavigationDelegate(
       NavigationDelegate(
         onPageStarted: (String url) {

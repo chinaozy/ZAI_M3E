@@ -92,7 +92,7 @@ class _ReaderPreloadPageViewState extends State<ReaderPreloadPageView> {
         physics: physics,
         viewportBuilder: (BuildContext context, ViewportOffset position) {
           return Viewport(
-            cacheExtent: cacheExtent,
+            scrollCacheExtent: ScrollCacheExtent.pixels(cacheExtent),
             axisDirection: axisDirection,
             offset: position,
             slivers: <Widget>[

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' as legacy;
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
@@ -20,26 +19,6 @@ class AppStyle {
   static bool get _eInkMode => Get.isRegistered<AppSettingsService>()
       ? AppSettingsService.instance.eInkMode.value
       : false;
-
-  static legacy.ThemeData get lightTheme => M3EThemeBuilder.buildLegacyTheme(
-        brightness: Brightness.light,
-        seedColor: _seedColor,
-        variant: _variant,
-        systemColorScheme: Get.isRegistered<AppSettingsService>()
-            ? AppSettingsService.instance.effectiveLightSystemScheme
-            : null,
-        eInkMode: _eInkMode,
-      );
-
-  static legacy.ThemeData get darkTheme => M3EThemeBuilder.buildLegacyTheme(
-        brightness: Brightness.dark,
-        seedColor: _seedColor,
-        variant: _variant,
-        systemColorScheme: Get.isRegistered<AppSettingsService>()
-            ? AppSettingsService.instance.effectiveDarkSystemScheme
-            : null,
-        eInkMode: _eInkMode,
-      );
 
   static mui.ThemeData get m3eLightTheme => M3EThemeBuilder.buildM3ETheme(
         brightness: Brightness.light,

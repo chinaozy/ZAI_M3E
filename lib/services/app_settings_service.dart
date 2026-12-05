@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart' as legacy show ThemeMode;
 import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -347,12 +346,20 @@ class AppSettingsService extends GetxController {
     );
   }
 
+  bool get isDarkMode {
+    final context = Get.context;
+    if (context != null) {
+      return Theme.of(context).brightness == Brightness.dark;
+    }
+    if (themeMode.value == 2) return true;
+    if (themeMode.value == 1) return false;
+    return WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+        Brightness.dark;
+  }
+
   void setTheme(int i) {
     themeMode.value = i;
-    var mode = legacy.ThemeMode.values[i];
-
     LocalStorageService.instance.setValue(LocalStorageService.kThemeMode, i);
-    Get.changeThemeMode(mode);
   }
 
   /// 漫画阅读方向

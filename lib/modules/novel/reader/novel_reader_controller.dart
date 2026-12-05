@@ -754,7 +754,7 @@ class NovelReaderController extends BaseController {
 
   void showFontDialog() {
     final darkTheme = AppStyle.m3eDarkTheme;
-    Get.dialog(
+    DialogUtils.showAppDialog(
       Theme(
         data: darkTheme,
         child: Obx(

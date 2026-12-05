@@ -40,7 +40,7 @@ class UserHomeController extends GetxController {
 
   /// 关于我们
   void about() {
-    Get.dialog(AboutDialog(
+    DialogUtils.showAppDialog(AboutDialog(
       applicationIcon: Container(
         decoration: BoxDecoration(
           border: Border.all(

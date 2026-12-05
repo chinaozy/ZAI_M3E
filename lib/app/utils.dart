@@ -6,6 +6,7 @@ import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/dialog_utils.dart';
 import 'package:zai_m3e/app/log.dart';
 import 'package:zai_m3e/models/version_model.dart';
 import 'package:zai_m3e/requests/common_request.dart';
@@ -280,7 +281,7 @@ class Utils {
       CommonRequest request = CommonRequest();
       var versionInfo = await request.checkUpdate();
       if (versionInfo.versionNum > currentVer) {
-        Get.dialog(buildUpdateDialog(versionInfo));
+        DialogUtils.showAppDialog(buildUpdateDialog(versionInfo));
       } else {
         if (showMsg) {
           SmartDialog.showToast("当前已经是最新版本了");

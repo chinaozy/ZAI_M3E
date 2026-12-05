@@ -3,9 +3,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:flutter/material.dart' as legacy show ThemeMode;
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart' as legacy_loc;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -31,6 +29,7 @@ import 'package:zai_m3e/services/local_storage_service.dart';
 import 'package:zai_m3e/services/novel_download_service.dart';
 import 'package:zai_m3e/services/novel_font_service.dart';
 import 'package:zai_m3e/services/user_service.dart';
+import 'package:zai_m3e/widgets/m3e_get_material_app.dart';
 import 'package:zai_m3e/widgets/predictive_back_widgets.dart';
 import 'package:zai_m3e/widgets/status/app_loadding_widget.dart';
 
@@ -119,7 +118,7 @@ class DMZJApp extends StatelessWidget {
       builder: (mui.ColorScheme? lightDynamic, mui.ColorScheme? darkDynamic) {
         settings.updateSystemColorSchemes(lightDynamic, darkDynamic);
         return Obx(() {
-          final mode = legacy.ThemeMode.values[settings.themeMode.value];
+          final mode = mui.ThemeMode.values[settings.themeMode.value];
           final seedColor = Color(settings.m3eSeedColor.value);
           final variant = M3EThemeBuilder.variantFromIndex(
             settings.m3eColorVariantIndex.value,
@@ -128,20 +127,6 @@ class DMZJApp extends StatelessWidget {
           final sysLight = settings.effectiveLightSystemScheme;
           final sysDark = settings.effectiveDarkSystemScheme;
 
-          final legacyLight = M3EThemeBuilder.buildLegacyTheme(
-            brightness: Brightness.light,
-            seedColor: seedColor,
-            variant: variant,
-            systemColorScheme: sysLight,
-            eInkMode: eInkMode,
-          );
-          final legacyDark = M3EThemeBuilder.buildLegacyTheme(
-            brightness: Brightness.dark,
-            seedColor: seedColor,
-            variant: variant,
-            systemColorScheme: sysDark,
-            eInkMode: eInkMode,
-          );
           final m3eLight = M3EThemeBuilder.buildM3ETheme(
             brightness: Brightness.light,
             seedColor: seedColor,
@@ -157,21 +142,21 @@ class DMZJApp extends StatelessWidget {
             eInkMode: eInkMode,
           );
 
-          return GetMaterialApp(
+          return M3EGetMaterialApp(
             title: 'ZAI-M3E',
             customTransition: M3EGetCustomTransition(),
             transitionDuration: eInkMode
                 ? Duration.zero
                 : const Duration(milliseconds: 260),
             scrollBehavior: AppScrollBehavior(),
-            theme: legacyLight,
-            darkTheme: legacyDark,
+            theme: m3eLight,
+            darkTheme: m3eDark,
             themeMode: mode,
+            themeAnimationDuration: eInkMode
+                ? Duration.zero
+                : const Duration(milliseconds: 220),
             initialRoute: AppPages.kIndex,
-            localizationsDelegates: [
-              ...mui.GlobalMaterialLocalizations.delegates,
-              ...legacy_loc.GlobalMaterialLocalizations.delegates,
-            ],
+            localizationsDelegates: mui.GlobalMaterialLocalizations.delegates,
             locale: const Locale("zh", "CN"),
             supportedLocales: const [Locale("zh", "CN")],
             getPages: AppPages.routes,
@@ -180,21 +165,7 @@ class DMZJApp extends StatelessWidget {
               FlutterSmartDialog.observer,
               RootNavigatorObserver(),
             ],
-            builder: (ctx, child) {
-              final platformBrightness =
-                  mui.MediaQuery.platformBrightnessOf(ctx);
-              final isDark = mode == legacy.ThemeMode.dark ||
-                  (mode == legacy.ThemeMode.system &&
-                      platformBrightness == Brightness.dark);
-              final built = smartDialogBuilder(ctx, child);
-              return mui.AnimatedTheme(
-                data: isDark ? m3eDark : m3eLight,
-                duration: eInkMode
-                    ? Duration.zero
-                    : const Duration(milliseconds: 220),
-                child: mui.ScaffoldMessenger(child: built),
-              );
-            },
+            builder: smartDialogBuilder,
           );
         });
       },

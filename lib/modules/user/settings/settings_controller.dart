@@ -59,7 +59,7 @@ class SettingsController extends GetxController {
 
   void setDownloadComicTask() {
     final values = [0, 1, 2, 3, 4, 5];
-    Get.dialog(
+    DialogUtils.showAppDialog(
       Builder(
         builder: (context) {
           final colorScheme = Theme.of(context).colorScheme;
@@ -95,7 +95,7 @@ class SettingsController extends GetxController {
 
   void setDownloadNovelTask() {
     final values = [0, 1, 2, 3, 4, 5];
-    Get.dialog(
+    DialogUtils.showAppDialog(
       Builder(
         builder: (context) {
           final colorScheme = Theme.of(context).colorScheme;
@@ -143,7 +143,7 @@ class SettingsController extends GetxController {
   }
 
   void showNovelReaderFontDialog() {
-    Get.dialog(
+    DialogUtils.showAppDialog(
       Builder(
         builder: (context) {
           final colorScheme = Theme.of(context).colorScheme;

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:zai_m3e/app/app_constant.dart';
+import 'package:zai_m3e/app/dialog_utils.dart';
 import 'package:zai_m3e/app/event_bus.dart';
 import 'package:zai_m3e/app/log.dart';
 import 'package:zai_m3e/app/utils.dart';
@@ -105,7 +106,7 @@ class UserService extends GetxService {
     if (logined.value) {
       return true;
     }
-    var result = await Get.dialog(UserLoginDialog());
+    var result = await DialogUtils.showAppDialog(UserLoginDialog());
 
     return (result != null && result == true);
   }

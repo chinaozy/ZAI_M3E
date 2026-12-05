@@ -1,8 +1,6 @@
 import 'dart:ui' as ui show Image;
 import 'dart:ui' show clampDouble, lerpDouble;
 
-import 'package:flutter/material.dart' as legacy
-    show PageTransitionsBuilder;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -81,33 +79,6 @@ class M3EPredictiveBackPageTransitionsBuilder extends PageTransitionsBuilder {
       opacity: opacity,
     );
   }
-
-  @override
-  Widget buildTransitions<T>(
-    PageRoute<T> route,
-    BuildContext context,
-    Animation<double> animation,
-    Animation<double> secondaryAnimation,
-    Widget child,
-  ) {
-    return _GuardedPredictiveBackPageTransition(
-      route: route,
-      animation: animation,
-      child: child,
-    );
-  }
-}
-
-/// Legacy `flutter/material.dart` 镜像预测性返回转场，供 `GetMaterialApp` 根路由使用
-class LegacyM3EPredictiveBackPageTransitionsBuilder
-    extends legacy.PageTransitionsBuilder {
-  const LegacyM3EPredictiveBackPageTransitionsBuilder();
-
-  @override
-  Duration get transitionDuration => const Duration(milliseconds: 260);
-
-  @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 240);
 
   @override
   Widget buildTransitions<T>(

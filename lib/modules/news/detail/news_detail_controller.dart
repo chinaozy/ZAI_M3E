@@ -75,7 +75,9 @@ class NewsDetailController extends BaseController {
   void initWebView() {
     webViewController!.setJavaScriptMode(JavaScriptMode.unrestricted);
     webViewController!.setBackgroundColor(
-        Get.isDarkMode ? Colors.black : AppColor.backgroundColor);
+        AppSettingsService.instance.isDarkMode
+            ? Colors.black
+            : AppColor.backgroundColor);
     webViewController!.setNavigationDelegate(
       NavigationDelegate(
         onPageStarted: (String url) {
@@ -85,7 +87,7 @@ class NewsDetailController extends BaseController {
           try {
             await setFontSize();
             //防止亮瞎24K钛合金狗眼
-            if (Get.isDarkMode) {
+            if (AppSettingsService.instance.isDarkMode) {
               await webViewController!.runJavaScript("""
 document.body.style.background="#000000";
 document.getElementsByClassName("min_box")[0].style.background="#000000";
