@@ -97,6 +97,8 @@ class AppSettingsService extends GetxController {
     //搜索API
     comicSearchUseWebApi.value = LocalStorageService.instance
         .getValue(LocalStorageService.kComicSearchUseWebApi, false);
+    comicAdvancedSearch.value = LocalStorageService.instance
+        .getValue(LocalStorageService.kComicAdvancedSearch, false);
     //字体大小
     useSystemFontSize.value = LocalStorageService.instance
         .getValue(LocalStorageService.kUseSystemFontSize, false);
@@ -560,6 +562,14 @@ class AppSettingsService extends GetxController {
     comicSearchUseWebApi.value = e;
     LocalStorageService.instance
         .setValue(LocalStorageService.kComicSearchUseWebApi, e);
+  }
+
+  /// 漫画高级搜索（全量索引检索）
+  RxBool comicAdvancedSearch = false.obs;
+  void setComicAdvancedSearch(bool value) {
+    comicAdvancedSearch.value = value;
+    LocalStorageService.instance
+        .setValue(LocalStorageService.kComicAdvancedSearch, value);
   }
 
   /// 显示字体大小跟随系统

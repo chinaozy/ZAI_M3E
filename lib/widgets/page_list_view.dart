@@ -19,6 +19,7 @@ class PageListView extends StatelessWidget {
   final bool showPageLoadding;
   final bool loadMore;
   final Widget? header;
+  final Widget? emptyExtraAction;
   const PageListView({
     required this.itemBuilder,
     required this.pageController,
@@ -29,6 +30,7 @@ class PageListView extends StatelessWidget {
     this.onLoginSuccess,
     this.loadMore = true,
     this.header,
+    this.emptyExtraAction,
     super.key,
   });
 
@@ -74,6 +76,7 @@ class PageListView extends StatelessWidget {
             offstage: !pageController.pageEmpty.value,
             child: AppEmptyWidget(
               onRefresh: () => pageController.refreshData(),
+              extraAction: emptyExtraAction,
             ),
           ),
           Offstage(

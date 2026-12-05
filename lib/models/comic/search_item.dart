@@ -8,6 +8,10 @@ class SearchComicItem {
   final String author;
   final String lastChapterName;
   final String tags;
+  final bool needLogin;
+  final bool isHidden;
+  final bool isLocked;
+  final bool isHideChapter;
   SearchComicItem({
     required this.author,
     required this.comicId,
@@ -15,6 +19,10 @@ class SearchComicItem {
     required this.lastChapterName,
     required this.tags,
     required this.title,
+    this.needLogin = false,
+    this.isHidden = false,
+    this.isLocked = false,
+    this.isHideChapter = false,
   });
 
   factory SearchComicItem.fromApi(ComicSearchModel item) => SearchComicItem(

@@ -29,6 +29,7 @@ import 'package:zai_m3e/services/local_storage_service.dart';
 import 'package:zai_m3e/services/novel_download_service.dart';
 import 'package:zai_m3e/services/novel_font_service.dart';
 import 'package:zai_m3e/services/user_service.dart';
+import 'package:zai_m3e/services/zmh_search_index_service.dart';
 import 'package:zai_m3e/widgets/m3e_get_material_app.dart';
 import 'package:zai_m3e/widgets/predictive_back_widgets.dart';
 import 'package:zai_m3e/widgets/status/app_loadding_widget.dart';
@@ -83,6 +84,7 @@ Future initServices() async {
   await Get.put(NovelFontService()).init();
 
   Get.put(AppSettingsService());
+  Get.put(ZmhSearchIndexService());
 
   //初始化漫画下载服务
   Get.put(ComicDownloadService()).init();

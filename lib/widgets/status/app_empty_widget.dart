@@ -5,7 +5,8 @@ import 'package:zai_m3e/app/app_style.dart';
 
 class AppEmptyWidget extends StatelessWidget {
   final Function()? onRefresh;
-  const AppEmptyWidget({this.onRefresh, super.key});
+  final Widget? extraAction;
+  const AppEmptyWidget({this.onRefresh, this.extraAction, super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -37,14 +38,23 @@ class AppEmptyWidget extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            if (onRefresh != null) ...[
+            if (onRefresh != null || extraAction != null) ...[
               AppStyle.vGap12,
-              M3EButton.icon(
-                style: M3EButtonStyle.tonal,
-                size: M3EButtonSize.sm,
-                onPressed: () => onRefresh?.call(),
-                icon: const Icon(Remix.refresh_line, size: 18),
-                label: const Text("重新加载"),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  if (onRefresh != null)
+                    M3EButton.icon(
+                      style: M3EButtonStyle.tonal,
+                      size: M3EButtonSize.sm,
+                      onPressed: () => onRefresh?.call(),
+                      icon: const Icon(Remix.refresh_line, size: 18),
+                      label: const Text("重新加载"),
+                    ),
+                  ?extraAction,
+                ],
               ),
             ],
           ],

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zai_m3e/app/dialog_utils.dart';
 import 'package:zai_m3e/app/controller/base_controller.dart';
@@ -5,7 +7,9 @@ import 'package:zai_m3e/app/log.dart';
 import 'package:zai_m3e/models/comic/search_item.dart';
 import 'package:zai_m3e/requests/comic_request.dart';
 import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/services/app_settings_service.dart';
 import 'package:zai_m3e/services/local_storage_service.dart';
+import 'package:zai_m3e/services/zmh_search_index_service.dart';
 import 'package:get/get.dart';
 
 class ComicSearchController extends BasePageController<SearchComicItem> {
@@ -16,21 +20,99 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
   }
   late TextEditingController searchController;
   final ComicRequest request = ComicRequest();
+  final AppSettingsService settings = AppSettingsService.instance;
+  final ZmhSearchIndexService indexService = ZmhSearchIndexService.instance;
 
   String _keyword = "";
 
   RxMap<int, String> hotWords = <int, String>{}.obs;
   RxList<String> searchHistory = <String>[].obs;
+  RxSet<int> selectedTagBits = <int>{}.obs;
+  RxString sortMode = 'relevance'.obs;
 
   var showHotWord = true.obs;
+  StreamSubscription<bool>? _advSubscription;
 
   @override
   void onInit() {
     _loadHistory();
+    _advSubscription = settings.comicAdvancedSearch.listen((enabled) {
+      if (enabled) {
+        unawaited(indexService.ensureLoaded().catchError((e) {
+          Log.logPrint(e);
+        }));
+      }
+      if (!showHotWord.value) {
+        if (_keyword.isEmpty && selectedTagBits.isEmpty) {
+          clearInput();
+        } else {
+          refreshData();
+        }
+      }
+    });
+    if (settings.comicAdvancedSearch.value) {
+      unawaited(indexService.ensureLoaded().catchError((e) {
+        Log.logPrint(e);
+      }));
+    }
     if (keyword.isNotEmpty) {
       submit();
     }
     super.onInit();
+  }
+
+  @override
+  void onClose() {
+    _advSubscription?.cancel();
+    searchController.dispose();
+    super.onClose();
+  }
+
+  void toggleAdvancedSearch(bool value) {
+    settings.setComicAdvancedSearch(value);
+  }
+
+  void setSortMode(String mode) {
+    if (sortMode.value == mode) return;
+    sortMode.value = mode;
+    if (settings.comicAdvancedSearch.value && !showHotWord.value) {
+      refreshData();
+    }
+  }
+
+  void retryLoadIndex() {
+    unawaited(indexService.ensureLoaded(forceRefresh: true).catchError((e) {
+      Log.logPrint(e);
+    }));
+  }
+
+  void toggleTag(int bit) {
+    if (selectedTagBits.contains(bit)) {
+      selectedTagBits.remove(bit);
+    } else {
+      selectedTagBits.add(bit);
+    }
+    if (!settings.comicAdvancedSearch.value) {
+      return;
+    }
+    _keyword = searchController.text.trim();
+    if (_keyword.isEmpty && selectedTagBits.isEmpty) {
+      clearInput();
+    } else {
+      showHotWord.value = false;
+      refreshData();
+    }
+  }
+
+  void clearTags() {
+    if (selectedTagBits.isEmpty) return;
+    selectedTagBits.clear();
+    _keyword = searchController.text.trim();
+    if (_keyword.isEmpty) {
+      clearInput();
+    } else if (!showHotWord.value) {
+      refreshData();
+    }
   }
 
   void _loadHistory() {
@@ -88,6 +170,12 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
 
   void clearInput() {
     searchController.clear();
+    _keyword = "";
+    if (settings.comicAdvancedSearch.value && selectedTagBits.isNotEmpty) {
+      showHotWord.value = false;
+      refreshData();
+      return;
+    }
     list.clear();
     pageEmpty.value = false;
     pageError.value = false;
@@ -97,6 +185,12 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
   void submit() async {
     final text = searchController.text.trim();
     if (text.isEmpty) {
+      if (settings.comicAdvancedSearch.value && selectedTagBits.isNotEmpty) {
+        _keyword = "";
+        showHotWord.value = false;
+        refreshData();
+        return;
+      }
       clearInput();
       return;
     }
@@ -139,18 +233,22 @@ class ComicSearchController extends BasePageController<SearchComicItem> {
 
   @override
   Future<List<SearchComicItem>> getData(int page, int pageSize) async {
-    if (searchController.text.isEmpty) {
+    if (settings.comicAdvancedSearch.value) {
+      if (_keyword.isEmpty && selectedTagBits.isEmpty) {
+        return [];
+      }
+      return await indexService.search(
+        keyword: _keyword,
+        selectedTagBits: selectedTagBits.toSet(),
+        page: page,
+        pageSize: pageSize,
+        sort: sortMode.value,
+      );
+    }
+    if (_keyword.isEmpty) {
       return [];
     }
-    // if (AppSettingsService.instance.comicSearchUseWebApi.value) {
-    //   //WEB接口不能分页
-    //   if (page > 1) {
-    //     return [];
-    //   }
-    //   return await request.searchWeb(keyword: _keyword);
-    // } else {
     return await request.search(keyword: _keyword, page: page);
-    //}
   }
 
   void loadHotWord() async {

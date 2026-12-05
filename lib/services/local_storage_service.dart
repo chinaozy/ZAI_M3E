@@ -83,6 +83,9 @@ class LocalStorageService extends GetxService {
   /// 漫画搜索使用Web接口
   static const String kComicSearchUseWebApi = "ComicSearchUseWebApi";
 
+  /// 漫画高级搜索（全量索引+标签筛选）
+  static const String kComicAdvancedSearch = "ComicAdvancedSearch";
+
   /// 显示字体大小跟随系统
   static const String kUseSystemFontSize = "UseSystemFontSize";
 

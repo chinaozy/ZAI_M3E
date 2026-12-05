@@ -284,6 +284,24 @@ class SettingsPage extends StatelessWidget {
               ),
             ],
           ),
+          _sectionHeader(context, "搜索"),
+          M3ESegmentedColumn(
+            outerRadius: 24,
+            innerRadius: 4,
+            gap: 3,
+            padding: EdgeInsets.zero,
+            children: [
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                value: controller.settings.comicAdvancedSearch.value,
+                onChanged: (e) {
+                  controller.settings.setComicAdvancedSearch(e);
+                },
+                title: const Text("高级搜索"),
+                subtitle: const Text("启用全量索引检索全体漫画，支持标签筛选与状态标识"),
+              ),
+            ],
+          ),
         ],
       ),
     );
