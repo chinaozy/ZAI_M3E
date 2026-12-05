@@ -81,7 +81,7 @@ class ComicSelectChapterPage extends StatelessWidget {
                       size: M3EButtonSize.sm,
                       onPressed: controller.cleanAll,
                       icon: const Icon(Remix.checkbox_blank_line, size: 18),
-                      label: const Text("反选/清空"),
+                      label: const Text("清空"),
                     ),
                     Obx(
                       () => M3EButton.icon(
@@ -138,10 +138,10 @@ class ComicSelectChapterPage extends StatelessWidget {
                 M3EToggleButtonGroup(
                   type: M3EButtonGroupType.connected,
                   size: M3EButtonSize.xs,
-                  selectedIndex: item.sortType.value == 1 ? 1 : 0,
+                  selectedIndex: item.sortType.value == 1 ? 0 : 1,
                   onSelectedIndexChanged: (idx) {
                     if (idx == null) return;
-                    item.sortType.value = idx;
+                    item.sortType.value = idx == 0 ? 1 : 0;
                     item.sort();
                   },
                   actions: const [

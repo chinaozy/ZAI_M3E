@@ -18,6 +18,7 @@ class ComicSelectChapterController extends BaseController {
   String comicTitle = "";
   String comicCover = "";
   bool islong = false;
+  ComicDetailInfo? detailInfo;
 
   @override
   void onInit() {
@@ -37,6 +38,7 @@ class ComicSelectChapterController extends BaseController {
       comicTitle = result.title;
       comicCover = result.cover;
       islong = result.isLong;
+      detailInfo = result;
       for (var volume in result.volumes) {
         volume.sortType.value = 1;
         volume.sort();
@@ -56,6 +58,8 @@ class ComicSelectChapterController extends BaseController {
       comicTitle = result.title;
       comicCover = result.cover;
       islong = result.isLong;
+      detailInfo = result;
+      detailInfo = result;
       if (result.volumes.isEmpty && !result.isHide) {
         refreshV1();
       } else {
@@ -112,6 +116,9 @@ class ComicSelectChapterController extends BaseController {
     if (chapterIds.isEmpty) {
       SmartDialog.showToast("请选择需要下载的章节");
       return;
+    }
+    if (detailInfo != null) {
+      ComicDownloadService.instance.saveOfflineMetadata(detailInfo!);
     }
     for (var id in chapterIds) {
       //搜索章节

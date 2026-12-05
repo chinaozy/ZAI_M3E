@@ -24,6 +24,7 @@ class ComicDownloader {
   final ComicRequest request = ComicRequest();
   DownloadStatus get status => info.value.status;
   CancelToken? cancelToken;
+  bool _isCancelled = false;
   Dio dio = Dio(BaseOptions(
     headers: {
       'Referer': "http://www.zaimanhua.com/",
@@ -47,6 +48,11 @@ class ComicDownloader {
     if (!result) {
       return;
     }
+    await cancelWithoutConfirm();
+  }
+
+  Future<void> cancelWithoutConfirm() async {
+    _isCancelled = true;
     cancelToken?.cancel();
     cancelToken = null;
     await _delete();
@@ -63,6 +69,7 @@ class ComicDownloader {
 
   void _getPageUrls() async {
     try {
+      if (_isCancelled) return;
       if (info.value.urls.isNotEmpty) {
         _startDownload();
         return;
@@ -73,6 +80,7 @@ class ComicDownloader {
         chapterId: info.value.chapterId,
         useHD: AppSettingsService.instance.comicReaderHD.value,
       );
+      if (_isCancelled) return;
       if (detail.pageUrls.isEmpty) {
         updateStatus(DownloadStatus.errorLoad);
         return;
@@ -82,18 +90,22 @@ class ComicDownloader {
         val.total = detail.pageUrls.length;
       });
       await _saveInfo();
+      if (_isCancelled) return;
       _startDownload();
     } catch (e) {
-      updateStatus(DownloadStatus.errorLoad);
+      if (!_isCancelled) {
+        updateStatus(DownloadStatus.errorLoad);
+      }
     }
   }
 
   int retryTime = 0;
   void _startDownload() async {
+    if (_isCancelled) return;
     updateStatus(DownloadStatus.downloading);
     for (var i = info.value.index; i < info.value.total; i++) {
       try {
-        if (status != DownloadStatus.downloading) {
+        if (_isCancelled || status != DownloadStatus.downloading) {
           break;
         }
         var url = info.value.urls[i];
@@ -103,7 +115,8 @@ class ComicDownloader {
         break;
       }
     }
-    if (status == DownloadStatus.downloading &&
+    if (!_isCancelled &&
+        status == DownloadStatus.downloading &&
         (info.value.index == info.value.total - 1)) {
       updateStatus(DownloadStatus.complete);
     }
@@ -167,29 +180,43 @@ class ComicDownloader {
   }
 
   void updateStatus(DownloadStatus e, {bool updateTask = true}) async {
+    if (_isCancelled && e != DownloadStatus.cancel) {
+      return;
+    }
     info.update((val) {
       val!.status = e;
     });
     if (updateTask) {
       onUpdateTask();
     }
-
-    await _saveInfo();
+    if (e != DownloadStatus.cancel && !_isCancelled) {
+      await _saveInfo();
+    }
   }
 
   /// 保存信息
   Future _saveInfo() async {
+    if (_isCancelled || info.value.status == DownloadStatus.cancel) {
+      return;
+    }
     await ComicDownloadService.instance.box.put(info.value.taskId, info.value);
   }
 
   Future _delete() async {
     try {
       var dir = Directory(info.value.savePath);
-      await dir.delete(recursive: true);
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
+    } catch (e) {
+      Log.logPrint(e);
     } finally {
-      ComicDownloadService.instance.downloadIds.remove(info.value.taskId);
       await ComicDownloadService.instance.box.delete(info.value.taskId);
-      updateStatus(DownloadStatus.cancel);
+      ComicDownloadService.instance.downloadIds.remove(info.value.taskId);
+      info.update((val) {
+        val!.status = DownloadStatus.cancel;
+      });
+      onUpdateTask();
     }
   }
 }

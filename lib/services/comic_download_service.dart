@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -222,7 +223,17 @@ class ComicDownloadService extends GetxService {
 
   void updateAllIds() {
     downloadIds.clear();
-    downloadIds.addAll(box.keys.map((e) => e.toString()));
+    final staleCancelKeys = <dynamic>[];
+    for (final item in box.values) {
+      if (item.status == DownloadStatus.cancel) {
+        staleCancelKeys.add(item.taskId);
+      } else {
+        downloadIds.add(item.taskId);
+      }
+    }
+    for (final key in staleCancelKeys) {
+      unawaited(box.delete(key));
+    }
   }
 
   ///读取未完成的任务
@@ -268,7 +279,7 @@ class ComicDownloadService extends GetxService {
         );
       }
       for (var item in volumes) {
-        item.sortType.value = 1;
+        item.sortType.value = 0;
         item.sort();
       }
       comicList.add(
@@ -279,6 +290,7 @@ class ComicDownloadService extends GetxService {
           chapterCount: items.length,
           volumes: volumes,
           isLongComic: isLongComic,
+          metadata: loadOfflineMetadata(comicId),
         ),
       );
     }
@@ -332,7 +344,11 @@ class ComicDownloadService extends GetxService {
   }) async {
     var taskId = "${comicId}_$chapterId";
     if (box.containsKey(taskId)) {
-      return;
+      final existing = box.get(taskId);
+      if (existing != null && existing.status != DownloadStatus.cancel) {
+        return;
+      }
+      await box.delete(taskId);
     }
     var info = ComicDownloadInfo(
       addTime: DateTime.now(),
@@ -380,14 +396,68 @@ class ComicDownloadService extends GetxService {
   void delete(ComicDownloadInfo info) async {
     try {
       var dir = Directory(p.join(savePath, info.taskId));
-      await dir.delete(recursive: true);
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
     } catch (e) {
       Log.logPrint(e);
     } finally {
       await box.delete(info.taskId);
+      if (!box.values.any((x) => x.comicId == info.comicId)) {
+        await deleteOfflineMetadata(info.comicId);
+      }
       updateDownlaoded();
     }
     updateAllIds();
+  }
+
+  String _metaFilePath(int comicId) =>
+      p.join(savePath, "meta", "comic_$comicId.json");
+
+  /// 保存作品离线元数据
+  Future<void> saveOfflineMetadata(ComicDetailInfo detail) async {
+    if (savePath.isEmpty || detail.id == 0) return;
+    try {
+      final meta = ComicOfflineMetadata.fromDetailInfo(detail);
+      final file = File(_metaFilePath(detail.id));
+      if (!await file.parent.exists()) {
+        await file.parent.create(recursive: true);
+      }
+      await file.writeAsString(jsonEncode(meta.toJson()), flush: true);
+      updateDownlaoded();
+    } catch (e) {
+      Log.logPrint(e);
+    }
+  }
+
+  /// 读取作品离线元数据
+  ComicOfflineMetadata? loadOfflineMetadata(int comicId) {
+    if (savePath.isEmpty) return null;
+    try {
+      final file = File(_metaFilePath(comicId));
+      if (!file.existsSync()) return null;
+      final decoded = jsonDecode(file.readAsStringSync());
+      if (decoded is Map) {
+        return ComicOfflineMetadata.fromJson(
+          Map<String, dynamic>.from(decoded),
+        );
+      }
+    } catch (e) {
+      Log.logPrint(e);
+    }
+    return null;
+  }
+
+  Future<void> deleteOfflineMetadata(int comicId) async {
+    if (savePath.isEmpty) return;
+    try {
+      final file = File(_metaFilePath(comicId));
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } catch (e) {
+      Log.logPrint(e);
+    }
   }
 
   ///删除
@@ -397,6 +467,105 @@ class ComicDownloadService extends GetxService {
       delete(info);
     }
   }
+
+  /// 批量删除整部已下载漫画
+  Future<void> deleteComic(int comicId) async {
+    final targets = box.values.where((x) => x.comicId == comicId).toList();
+    for (final info in targets) {
+      try {
+        final dir = Directory(p.join(savePath, info.taskId));
+        if (await dir.exists()) {
+          await dir.delete(recursive: true);
+        }
+      } catch (e) {
+        Log.logPrint(e);
+      }
+      await box.delete(info.taskId);
+    }
+    await deleteOfflineMetadata(comicId);
+    updateDownlaoded();
+    updateAllIds();
+  }
+}
+
+class ComicOfflineMetadata {
+  final int comicId;
+  final String title;
+  final String cover;
+  final List<String> authors;
+  final List<String> types;
+  final List<String> status;
+  final String description;
+  final int lastUpdateTime;
+  final bool isLongComic;
+
+  const ComicOfflineMetadata({
+    required this.comicId,
+    required this.title,
+    required this.cover,
+    required this.authors,
+    required this.types,
+    required this.status,
+    required this.description,
+    required this.lastUpdateTime,
+    required this.isLongComic,
+  });
+
+  factory ComicOfflineMetadata.fromDetailInfo(ComicDetailInfo detail) =>
+      ComicOfflineMetadata(
+        comicId: detail.id,
+        title: detail.title,
+        cover: detail.cover,
+        authors: detail.authors
+            .map((e) => e.tagName.trim())
+            .where((e) => e.isNotEmpty)
+            .toList(),
+        types: detail.types
+            .map((e) => e.tagName.trim())
+            .where((e) => e.isNotEmpty)
+            .toList(),
+        status: detail.status
+            .map((e) => e.tagName.trim())
+            .where((e) => e.isNotEmpty)
+            .toList(),
+        description: detail.description,
+        lastUpdateTime: detail.lastUpdatetime,
+        isLongComic: detail.isLong,
+      );
+
+  factory ComicOfflineMetadata.fromJson(Map<String, dynamic> json) =>
+      ComicOfflineMetadata(
+        comicId: (json['comicId'] as num?)?.toInt() ?? 0,
+        title: json['title']?.toString() ?? '',
+        cover: json['cover']?.toString() ?? '',
+        authors: ((json['authors'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList(),
+        types: ((json['types'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList(),
+        status: ((json['status'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList(),
+        description: json['description']?.toString() ?? '',
+        lastUpdateTime: (json['lastUpdateTime'] as num?)?.toInt() ?? 0,
+        isLongComic: json['isLongComic'] == true,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'comicId': comicId,
+        'title': title,
+        'cover': cover,
+        'authors': authors,
+        'types': types,
+        'status': status,
+        'description': description,
+        'lastUpdateTime': lastUpdateTime,
+        'isLongComic': isLongComic,
+      };
 }
 
 class ComicDownloadedItem {
@@ -406,6 +575,7 @@ class ComicDownloadedItem {
   final List<ComicDetailVolume> volumes;
   final int chapterCount;
   final bool isLongComic;
+  final ComicOfflineMetadata? metadata;
   ComicDownloadedItem({
     required this.comicName,
     required this.comicCover,
@@ -413,5 +583,6 @@ class ComicDownloadedItem {
     required this.chapterCount,
     required this.volumes,
     required this.isLongComic,
+    this.metadata,
   });
 }

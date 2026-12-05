@@ -11,7 +11,10 @@ import 'package:get/get.dart';
 
 class ComicDownloadedDetailController extends GetxController {
   final ComicDownloadedItem info;
-  ComicDownloadedDetailController(this.info);
+  late final RxList<ComicDetailVolume> volumes;
+  ComicDownloadedDetailController(this.info) {
+    volumes = RxList<ComicDetailVolume>.from(info.volumes);
+  }
 
   /// 阅读记录
   Rx<ComicHistory?> history = Rx<ComicHistory?>(null);
@@ -21,6 +24,9 @@ class ComicDownloadedDetailController extends GetxController {
 
   /// 编辑模式
   var editMode = false.obs;
+
+  /// 展开简介
+  var expandDescription = false.obs;
 
   RxSet<ComicDetailChapterItem> selectItems = RxSet<ComicDetailChapterItem>();
 
@@ -56,11 +62,11 @@ class ComicDownloadedDetailController extends GetxController {
 
   /// 开始/继续阅读
   void read() {
-    if (info.volumes.isEmpty) {
+    if (volumes.isEmpty) {
       SmartDialog.showToast("没有可阅读的章节");
       return;
     }
-    if (info.volumes.first.chapters.isEmpty) {
+    if (volumes.first.chapters.isEmpty) {
       SmartDialog.showToast("没有可阅读的章节");
       return;
     }
@@ -68,7 +74,7 @@ class ComicDownloadedDetailController extends GetxController {
     if (history.value != null && history.value!.chapterId != 0) {
       ComicDetailVolume? volume;
       ComicDetailChapterItem? chapter;
-      for (var volumeItem in info.volumes) {
+      for (var volumeItem in volumes) {
         var chapterItem = volumeItem.chapters.firstWhereOrNull(
           (x) => x.chapterId == history.value!.chapterId,
         );
@@ -101,7 +107,7 @@ class ComicDownloadedDetailController extends GetxController {
 
   void readStart() {
     //从头开始
-    var volume = info.volumes.first;
+    var volume = volumes.first;
     var chapters = List<ComicDetailChapterItem>.from(volume.chapters);
     //正序
     chapters.sort((a, b) => a.chapterOrder.compareTo(b.chapterOrder));
@@ -143,33 +149,53 @@ class ComicDownloadedDetailController extends GetxController {
     editMode.value = true;
   }
 
+  void enterEditModeWithChapter(ComicDetailChapterItem item) {
+    selectItems.clear();
+    selectItems.add(item);
+    editMode.value = true;
+  }
+
   void exitEditMode() {
     selectItems.clear();
     editMode.value = false;
   }
 
-  var isSelectAll = false;
+  int get totalChapterCount =>
+      volumes.fold(0, (sum, v) => sum + v.chapters.length);
+
+  bool get isAllSelected =>
+      totalChapterCount > 0 && selectItems.length >= totalChapterCount;
+
   void selectAll() {
-    if (isSelectAll) {
+    if (isAllSelected) {
       selectItems.clear();
-      isSelectAll = false;
       return;
     }
-    for (var volume in info.volumes) {
-      for (var chapter in volume.chapters) {
-        selectItems.add(chapter);
-      }
+    for (var volume in volumes) {
+      selectItems.addAll(volume.chapters);
     }
-    isSelectAll = true;
   }
 
   void delete() {
-    for (var item in selectItems) {
+    if (selectItems.isEmpty) {
+      SmartDialog.showToast("请先选择要删除的章节");
+      return;
+    }
+    final targets = selectItems.toList();
+    final targetIds = targets.map((e) => e.chapterId).toSet();
+    for (var item in targets) {
       ComicDownloadService.instance.deleteChapter(info.comicId, item.chapterId);
     }
+    for (var volume in volumes) {
+      volume.chapters.removeWhere((c) => targetIds.contains(c.chapterId));
+    }
+    volumes.removeWhere((v) => v.chapters.isEmpty);
+    volumes.refresh();
     exitEditMode();
     SmartDialog.showToast("删除成功");
-    AppNavigator.closePage();
+    if (volumes.isEmpty) {
+      AppNavigator.closePage();
+    }
   }
 
   void selectItem(ComicDetailChapterItem item) {

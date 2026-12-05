@@ -23,6 +23,7 @@ class NovelDownloader {
   final NovelRequest request = NovelRequest();
   DownloadStatus get status => info.value.status;
   CancelToken? cancelToken;
+  bool _isCancelled = false;
   Dio dio = Dio(BaseOptions(
     headers: {
       'Referer': "http://www.zaimanhua.com/",
@@ -46,6 +47,11 @@ class NovelDownloader {
     if (!result) {
       return;
     }
+    await cancelWithoutConfirm();
+  }
+
+  Future<void> cancelWithoutConfirm() async {
+    _isCancelled = true;
     cancelToken?.cancel();
     cancelToken = null;
     await _delete();
@@ -62,13 +68,18 @@ class NovelDownloader {
 
   int retryTime = 0;
   void _startDownload() async {
+    if (_isCancelled) return;
     updateStatus(DownloadStatus.downloading);
     retryTime = 0;
-    await _downloadContent();
+    try {
+      await _downloadContent();
+    } catch (_) {
+      return;
+    }
     int i = 0;
     for (var url in info.value.imageUrls) {
       try {
-        if (status != DownloadStatus.downloading) {
+        if (_isCancelled || status != DownloadStatus.downloading) {
           break;
         }
 
@@ -79,7 +90,7 @@ class NovelDownloader {
         break;
       }
     }
-    if (status == DownloadStatus.downloading) {
+    if (!_isCancelled && status == DownloadStatus.downloading) {
       updateStatus(DownloadStatus.complete);
     }
   }
@@ -206,28 +217,43 @@ class NovelDownloader {
   }
 
   void updateStatus(DownloadStatus e, {bool updateTask = true}) async {
+    if (_isCancelled && e != DownloadStatus.cancel) {
+      return;
+    }
     info.update((val) {
       val!.status = e;
     });
     if (updateTask) {
       onUpdateTask();
     }
-
-    await _saveInfo();
+    if (e != DownloadStatus.cancel && !_isCancelled) {
+      await _saveInfo();
+    }
   }
 
   /// 保存信息
   Future _saveInfo() async {
+    if (_isCancelled || info.value.status == DownloadStatus.cancel) {
+      return;
+    }
     await NovelDownloadService.instance.box.put(info.value.taskId, info.value);
   }
 
   Future _delete() async {
     try {
       var dir = Directory(info.value.savePath);
-      await dir.delete(recursive: true);
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
+    } catch (e) {
+      Log.logPrint(e);
     } finally {
       await NovelDownloadService.instance.box.delete(info.value.taskId);
-      updateStatus(DownloadStatus.cancel);
+      NovelDownloadService.instance.downloadIds.remove(info.value.taskId);
+      info.update((val) {
+        val!.status = DownloadStatus.cancel;
+      });
+      onUpdateTask();
     }
   }
 }

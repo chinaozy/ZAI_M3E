@@ -1,8 +1,10 @@
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:m3e_core/m3e_core.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:remixicon/remixicon.dart';
 import 'package:zai_m3e/app/app_style.dart';
+import 'package:zai_m3e/app/dialog_utils.dart';
 import 'package:zai_m3e/models/db/download_status.dart';
 import 'package:zai_m3e/services/app_settings_service.dart';
 import 'package:zai_m3e/services/download_task/novel_downloader.dart';
@@ -10,111 +12,326 @@ import 'package:zai_m3e/services/novel_download_service.dart';
 import 'package:zai_m3e/widgets/shadow_card.dart';
 import 'package:zai_m3e/widgets/status/app_empty_widget.dart';
 
-class NovelDownloadingView extends StatelessWidget {
+class NovelDownloadingView extends StatefulWidget {
   const NovelDownloadingView({super.key});
 
   @override
+  State<NovelDownloadingView> createState() => _NovelDownloadingViewState();
+}
+
+class _NovelDownloadingViewState extends State<NovelDownloadingView> {
+  bool _editMode = false;
+  final Set<String> _selectedTaskIds = <String>{};
+
+  void _enterEditMode(String taskId) {
+    setState(() {
+      _editMode = true;
+      _selectedTaskIds.add(taskId);
+    });
+  }
+
+  void _toggleSelect(String taskId) {
+    setState(() {
+      if (!_selectedTaskIds.remove(taskId)) {
+        _selectedTaskIds.add(taskId);
+      }
+    });
+  }
+
+  void _exitEditMode() {
+    setState(() {
+      _editMode = false;
+      _selectedTaskIds.clear();
+    });
+  }
+
+  void _selectAllOrClear() {
+    final allIds = NovelDownloadService.instance.taskQueues
+        .map((e) => e.info.value.taskId)
+        .toSet();
+    setState(() {
+      if (allIds.isNotEmpty && _selectedTaskIds.containsAll(allIds)) {
+        _selectedTaskIds.clear();
+      } else {
+        _selectedTaskIds
+          ..clear()
+          ..addAll(allIds);
+      }
+    });
+  }
+
+  List<NovelDownloader> _selectedTasks() {
+    return NovelDownloadService.instance.taskQueues
+        .where((e) => _selectedTaskIds.contains(e.info.value.taskId))
+        .toList();
+  }
+
+  void _pauseSelected() {
+    final tasks = _selectedTasks();
+    if (tasks.isEmpty) {
+      SmartDialog.showToast("请先选择下载任务");
+      return;
+    }
+    for (final task in tasks) {
+      if (task.status == DownloadStatus.downloading ||
+          task.status == DownloadStatus.loadding ||
+          task.status == DownloadStatus.wait ||
+          task.status == DownloadStatus.waitNetwork ||
+          task.status == DownloadStatus.pauseCellular) {
+        task.pause();
+      }
+    }
+  }
+
+  void _resumeSelected() {
+    final tasks = _selectedTasks();
+    if (tasks.isEmpty) {
+      SmartDialog.showToast("请先选择下载任务");
+      return;
+    }
+    for (final task in tasks) {
+      if (task.status == DownloadStatus.error ||
+          task.status == DownloadStatus.errorLoad) {
+        task.retry();
+      } else if (task.status == DownloadStatus.pause) {
+        task.resume();
+      } else if (task.status == DownloadStatus.wait ||
+          task.status == DownloadStatus.pauseCellular ||
+          task.status == DownloadStatus.waitNetwork) {
+        task.start();
+      }
+    }
+  }
+
+  Future<void> _cancelSelected() async {
+    final tasks = _selectedTasks();
+    if (tasks.isEmpty) {
+      SmartDialog.showToast("请先选择需要取消的任务");
+      return;
+    }
+    final confirmed = await DialogUtils.showAlertDialog(
+      "确定要取消选中的 ${tasks.length} 个下载任务吗?",
+      title: "批量取消任务",
+    );
+    if (!confirmed) return;
+    for (final task in tasks) {
+      await task.cancelWithoutConfirm();
+    }
+    if (!mounted) return;
+    _exitEditMode();
+    SmartDialog.showToast("已取消选中的下载任务");
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Obx(
-          () => Stack(
-            children: [
-              ListView.separated(
-                padding: EdgeInsets.fromLTRB(
-                    12, 8, 12, 96 + AppStyle.bottomBarHeight),
-                itemCount: NovelDownloadService.instance.taskQueues.length,
-                separatorBuilder: (_, i) => AppStyle.vGap8,
-                itemBuilder: (_, i) {
-                  var task = NovelDownloadService.instance.taskQueues[i];
-                  return buildItem(context, task);
-                },
+    final colorScheme = Theme.of(context).colorScheme;
+    return PopScope(
+      canPop: !_editMode,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _editMode) {
+          _exitEditMode();
+        }
+      },
+      child: Obx(() {
+        final queues = NovelDownloadService.instance.taskQueues;
+        final validIds = queues.map((e) => e.info.value.taskId).toSet();
+        _selectedTaskIds.removeWhere((id) => !validIds.contains(id));
+        final editing = _editMode && queues.isNotEmpty;
+
+        return Stack(
+          children: [
+            ListView.separated(
+              padding: EdgeInsets.fromLTRB(
+                12,
+                8,
+                12,
+                96 + AppStyle.bottomBarHeight,
               ),
-              Offstage(
-                offstage: NovelDownloadService.instance.taskQueues.isNotEmpty,
-                child: const AppEmptyWidget(),
-              ),
-            ],
-          ),
-        ),
-        Positioned(
-          left: 16,
-          right: 16,
-          bottom: 16 + AppStyle.bottomBarHeight,
-          child: Center(
-            child: M3EHorizontalFloatingToolbar(
-              expanded: true,
-              content: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  M3EButton.icon(
-                    style: M3EButtonStyle.text,
-                    size: M3EButtonSize.sm,
-                    onPressed: NovelDownloadService.instance.pauseAll,
-                    icon: const Icon(Remix.pause_line, size: 18),
-                    label: const Text("暂停全部"),
+              itemCount: queues.length,
+              separatorBuilder: (_, _) => AppStyle.vGap8,
+              itemBuilder: (_, i) {
+                var task = queues[i];
+                return buildItem(context, task, editing: editing);
+              },
+            ),
+            Offstage(
+              offstage: queues.isNotEmpty,
+              child: const AppEmptyWidget(),
+            ),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16 + AppStyle.bottomBarHeight,
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: M3EHorizontalFloatingToolbar(
+                    expanded: true,
+                    content: !editing
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              M3EButton.icon(
+                                style: M3EButtonStyle.text,
+                                size: M3EButtonSize.sm,
+                                onPressed:
+                                    NovelDownloadService.instance.pauseAll,
+                                icon: const Icon(Remix.pause_line, size: 18),
+                                label: const Text("暂停全部"),
+                              ),
+                              M3EButton.icon(
+                                style: M3EButtonStyle.filled,
+                                size: M3EButtonSize.sm,
+                                onPressed:
+                                    NovelDownloadService.instance.resumeAll,
+                                icon: const Icon(Remix.download_line, size: 18),
+                                label: const Text("开始全部"),
+                              ),
+                            ],
+                          )
+                        : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              M3EButton.icon(
+                                style: M3EButtonStyle.text,
+                                size: M3EButtonSize.sm,
+                                onPressed: _selectAllOrClear,
+                                icon: Icon(
+                                  validIds.isNotEmpty &&
+                                          _selectedTaskIds.containsAll(validIds)
+                                  ? Remix.checkbox_blank_line
+                                  : Remix.checkbox_line, size: 18
+                                ),
+                                label: Text(
+                                  validIds.isNotEmpty &&
+                                          _selectedTaskIds.containsAll(validIds)
+                                      ? "全不选"
+                                      : "全选",
+                                ),
+                              ),
+                              M3EButton(
+                                style: M3EButtonStyle.text,
+                                size: M3EButtonSize.sm,
+                                onPressed: _pauseSelected,
+                                child: const Icon(Remix.pause_line, size: 18),
+                              ),
+                              M3EButton(
+                                style: M3EButtonStyle.text,
+                                size: M3EButtonSize.sm,
+                                onPressed: _resumeSelected,
+                                child: const Icon(Remix.play_line, size: 18),
+                              ),
+                              M3EButton.icon(
+                                style: M3EButtonStyle.text,
+                                size: M3EButtonSize.sm,
+                                onPressed: _cancelSelected,
+                                icon: Icon(
+                                  Remix.delete_bin_line,
+                                  size: 18,
+                                  color: colorScheme.error,
+                                ),
+                                label: Text(
+                                  "删除(${_selectedTaskIds.length})",
+                                  style: TextStyle(color: colorScheme.error),
+                                ),
+                              ),
+                              M3EButton(
+                                style: M3EButtonStyle.text,
+                                size: M3EButtonSize.sm,
+                                onPressed: _exitEditMode,
+                                child: const Icon(Remix.close_line, size: 18),
+                              ),
+                            ],
+                          ),
                   ),
-                  M3EButton.icon(
-                    style: M3EButtonStyle.filled,
-                    size: M3EButtonSize.sm,
-                    onPressed: NovelDownloadService.instance.resumeAll,
-                    icon: const Icon(Remix.download_line, size: 18),
-                    label: const Text("开始全部"),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-      ],
+          ],
+        );
+      }),
     );
   }
 
-  Widget buildItem(BuildContext context, NovelDownloader task) {
+  Widget buildItem(
+    BuildContext context,
+    NovelDownloader task, {
+    required bool editing,
+  }) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final eInkMode = AppSettingsService.instance.eInkMode.value;
-    return Obx(
-      () {
-        final isDownloading = task.status == DownloadStatus.downloading;
-        return ShadowCard(
-          radius: 16,
-          child: Padding(
-            padding: AppStyle.edgeInsetsA12,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  "${task.info.value.volumeName} - ${task.info.value.chapterName}",
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  task.info.value.novelName,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                if (isDownloading) ...[
-                  AppStyle.vGap8,
-                  M3ELinearWavyProgressIndicator(
-                    amplitude: eInkMode ? (_) => 0.0 : null,
-                  ),
-                ],
-                AppStyle.vGap8,
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        parseStatus(task.info.value.status),
-                        style: textTheme.labelMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+    return Obx(() {
+      final info = task.info.value;
+      final isDownloading = task.status == DownloadStatus.downloading;
+      final selected = _selectedTaskIds.contains(info.taskId);
+      return ShadowCard(
+        radius: 16,
+        color: editing && selected
+            ? colorScheme.primaryContainer.withValues(alpha: 0.45)
+            : null,
+        onTap: editing ? () => _toggleSelect(info.taskId) : null,
+        onLongPress: editing ? null : () => _enterEditMode(info.taskId),
+        child: Padding(
+          padding: AppStyle.edgeInsetsA12,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "${info.volumeName} - ${info.chapterName}",
+                          style: textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: colorScheme.onSurface,
+                          ),
                         ),
+                        const SizedBox(height: 2),
+                        Text(
+                          info.novelName,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (editing) ...[
+                    AppStyle.hGap8,
+                    Icon(
+                      selected
+                          ? Icons.check_circle_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      color: selected
+                          ? colorScheme.primary
+                          : colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                ],
+              ),
+              if (isDownloading) ...[
+                AppStyle.vGap8,
+                M3ELinearWavyProgressIndicator(
+                  amplitude: eInkMode ? (_) => 0.0 : null,
+                ),
+              ],
+              AppStyle.vGap8,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      parseStatus(info.status),
+                      style: textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
+                  ),
+                  if (!editing)
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -151,14 +368,13 @@ class NovelDownloadingView extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ),
-        );
-      },
-    );
+        ),
+      );
+    });
   }
 
   String parseStatus(DownloadStatus status) {

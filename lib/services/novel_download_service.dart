@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -6,6 +7,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:zai_m3e/app/log.dart';
 import 'package:zai_m3e/models/db/novel_download_info.dart';
 import 'package:zai_m3e/models/db/download_status.dart';
+import 'package:zai_m3e/models/novel/detail_model.dart';
 import 'package:zai_m3e/models/novel/novel_detail_model.dart';
 
 import 'package:zai_m3e/services/app_settings_service.dart';
@@ -223,7 +225,17 @@ class NovelDownloadService extends GetxService {
 
   void updateAllIds() {
     downloadIds.clear();
-    downloadIds.addAll(box.keys.map((e) => e.toString()));
+    final staleCancelKeys = <dynamic>[];
+    for (final item in box.values) {
+      if (item.status == DownloadStatus.cancel) {
+        staleCancelKeys.add(item.taskId);
+      } else {
+        downloadIds.add(item.taskId);
+      }
+    }
+    for (final key in staleCancelKeys) {
+      unawaited(box.delete(key));
+    }
   }
 
   ///读取未完成的任务
@@ -280,6 +292,7 @@ class NovelDownloadService extends GetxService {
           novelId: novelId,
           chapterCount: items.length,
           volumes: volumes,
+          metadata: loadOfflineMetadata(novelId),
         ),
       );
     }
@@ -326,7 +339,11 @@ class NovelDownloadService extends GetxService {
   }) async {
     var taskId = "${novelId}_${volumeId}_$chapterId";
     if (box.containsKey(taskId)) {
-      return;
+      final existing = box.get(taskId);
+      if (existing != null && existing.status != DownloadStatus.cancel) {
+        return;
+      }
+      await box.delete(taskId);
     }
     var info = NovelDownloadInfo(
       addTime: DateTime.now(),
@@ -376,14 +393,68 @@ class NovelDownloadService extends GetxService {
   void delete(NovelDownloadInfo info) async {
     try {
       var dir = Directory(p.join(savePath, info.taskId));
-      await dir.delete(recursive: true);
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
     } catch (e) {
       Log.logPrint(e);
     } finally {
       await box.delete(info.taskId);
+      if (!box.values.any((x) => x.novelId == info.novelId)) {
+        await deleteOfflineMetadata(info.novelId);
+      }
       updateDownlaoded();
     }
     updateAllIds();
+  }
+
+  String _metaFilePath(int novelId) =>
+      p.join(savePath, "meta", "novel_$novelId.json");
+
+  /// 保存轻小说离线元数据
+  Future<void> saveOfflineMetadata(NovelDetailDataModel detail) async {
+    if (savePath.isEmpty || detail.novelId == 0) return;
+    try {
+      final meta = NovelOfflineMetadata.fromDetailModel(detail);
+      final file = File(_metaFilePath(detail.novelId));
+      if (!await file.parent.exists()) {
+        await file.parent.create(recursive: true);
+      }
+      await file.writeAsString(jsonEncode(meta.toJson()), flush: true);
+      updateDownlaoded();
+    } catch (e) {
+      Log.logPrint(e);
+    }
+  }
+
+  /// 读取轻小说离线元数据
+  NovelOfflineMetadata? loadOfflineMetadata(int novelId) {
+    if (savePath.isEmpty) return null;
+    try {
+      final file = File(_metaFilePath(novelId));
+      if (!file.existsSync()) return null;
+      final decoded = jsonDecode(file.readAsStringSync());
+      if (decoded is Map) {
+        return NovelOfflineMetadata.fromJson(
+          Map<String, dynamic>.from(decoded),
+        );
+      }
+    } catch (e) {
+      Log.logPrint(e);
+    }
+    return null;
+  }
+
+  Future<void> deleteOfflineMetadata(int novelId) async {
+    if (savePath.isEmpty) return;
+    try {
+      final file = File(_metaFilePath(novelId));
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } catch (e) {
+      Log.logPrint(e);
+    }
   }
 
   ///删除
@@ -393,6 +464,95 @@ class NovelDownloadService extends GetxService {
       delete(info);
     }
   }
+
+  /// 批量删除整部已下载轻小说
+  Future<void> deleteNovel(int novelId) async {
+    final targets = box.values.where((x) => x.novelId == novelId).toList();
+    for (final info in targets) {
+      try {
+        final dir = Directory(p.join(savePath, info.taskId));
+        if (await dir.exists()) {
+          await dir.delete(recursive: true);
+        }
+      } catch (e) {
+        Log.logPrint(e);
+      }
+      await box.delete(info.taskId);
+    }
+    await deleteOfflineMetadata(novelId);
+    updateDownlaoded();
+    updateAllIds();
+  }
+}
+
+class NovelOfflineMetadata {
+  final int novelId;
+  final String title;
+  final String cover;
+  final List<String> authors;
+  final List<String> types;
+  final String status;
+  final String introduction;
+  final int lastUpdateTime;
+
+  const NovelOfflineMetadata({
+    required this.novelId,
+    required this.title,
+    required this.cover,
+    required this.authors,
+    required this.types,
+    required this.status,
+    required this.introduction,
+    required this.lastUpdateTime,
+  });
+
+  factory NovelOfflineMetadata.fromDetailModel(NovelDetailDataModel detail) =>
+      NovelOfflineMetadata(
+        novelId: detail.novelId,
+        title: detail.name,
+        cover: detail.cover,
+        authors: detail.authors
+            .split('/')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList(),
+        types: detail.types
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList(),
+        status: detail.status.trim(),
+        introduction: detail.introduction,
+        lastUpdateTime: detail.lastUpdateTime,
+      );
+
+  factory NovelOfflineMetadata.fromJson(Map<String, dynamic> json) =>
+      NovelOfflineMetadata(
+        novelId: (json['novelId'] as num?)?.toInt() ?? 0,
+        title: json['title']?.toString() ?? '',
+        cover: json['cover']?.toString() ?? '',
+        authors: ((json['authors'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList(),
+        types: ((json['types'] as List?) ?? const [])
+            .map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList(),
+        status: json['status']?.toString() ?? '',
+        introduction: json['introduction']?.toString() ?? '',
+        lastUpdateTime: (json['lastUpdateTime'] as num?)?.toInt() ?? 0,
+      );
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'novelId': novelId,
+        'title': title,
+        'cover': cover,
+        'authors': authors,
+        'types': types,
+        'status': status,
+        'introduction': introduction,
+        'lastUpdateTime': lastUpdateTime,
+      };
 }
 
 class NovelDownloadedItem {
@@ -401,11 +561,13 @@ class NovelDownloadedItem {
   final String novelCover;
   final List<NovelDetailVolume> volumes;
   final int chapterCount;
+  final NovelOfflineMetadata? metadata;
   NovelDownloadedItem({
     required this.novelName,
     required this.novelCover,
     required this.novelId,
     required this.chapterCount,
     required this.volumes,
+    this.metadata,
   });
 }

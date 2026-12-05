@@ -12,7 +12,10 @@ import 'package:get/get.dart';
 
 class NovelDownloadedDetailController extends GetxController {
   final NovelDownloadedItem info;
-  NovelDownloadedDetailController(this.info);
+  late final RxList<NovelDetailVolume> volumes;
+  NovelDownloadedDetailController(this.info) {
+    volumes = RxList<NovelDetailVolume>.from(info.volumes);
+  }
 
   /// 阅读记录
   Rx<NovelHistory?> history = Rx<NovelHistory?>(null);
@@ -22,6 +25,9 @@ class NovelDownloadedDetailController extends GetxController {
 
   /// 编辑模式
   var editMode = false.obs;
+
+  /// 展开简介
+  var expandDescription = false.obs;
 
   RxSet<NovelDetailChapter> selectItems = RxSet<NovelDetailChapter>();
 
@@ -57,18 +63,18 @@ class NovelDownloadedDetailController extends GetxController {
 
   /// 开始/继续阅读
   void read() {
-    if (info.volumes.isEmpty) {
+    if (volumes.isEmpty) {
       SmartDialog.showToast("没有可阅读的章节");
       return;
     }
-    if (info.volumes.first.chapters.isEmpty) {
+    if (volumes.first.chapters.isEmpty) {
       SmartDialog.showToast("没有可阅读的章节");
       return;
     }
     //查找记录
     if (history.value != null && history.value!.chapterId != 0) {
       NovelDetailChapter? chapter;
-      for (var volumeItem in info.volumes) {
+      for (var volumeItem in volumes) {
         var chapterItem = volumeItem.chapters.firstWhereOrNull(
           (x) => x.chapterId == history.value!.chapterId,
         );
@@ -80,7 +86,7 @@ class NovelDownloadedDetailController extends GetxController {
 
       if (chapter != null) {
         List<NovelDetailChapter> chapters = [];
-        for (var volume in info.volumes) {
+        for (var volume in volumes) {
           chapters.addAll(volume.chapters);
         }
 
@@ -103,7 +109,7 @@ class NovelDownloadedDetailController extends GetxController {
   void readStart() {
     //从头开始
     List<NovelDetailChapter> chapters = [];
-    for (var volume in info.volumes) {
+    for (var volume in volumes) {
       chapters.addAll(volume.chapters);
     }
     var chapter = chapters.first;
@@ -118,7 +124,7 @@ class NovelDownloadedDetailController extends GetxController {
 
   void readChapter(NovelDetailVolume volume, NovelDetailChapter item) {
     List<NovelDetailChapter> chapters = [];
-    for (var volume in info.volumes) {
+    for (var volume in volumes) {
       chapters.addAll(volume.chapters);
     }
 
@@ -144,32 +150,82 @@ class NovelDownloadedDetailController extends GetxController {
     editMode.value = true;
   }
 
+  void enterEditModeWithChapter(NovelDetailChapter item) {
+    selectItems.clear();
+    selectItems.add(item);
+    editMode.value = true;
+  }
+
   void exitEditMode() {
     selectItems.clear();
     editMode.value = false;
   }
 
-  var isSelectAll = false;
-  void selectAll() {
-    if (isSelectAll) {
-      selectItems.clear();
-      isSelectAll = false;
-      return;
-    }
-    for (var volume in info.volumes) {
+  int get totalChapterCount =>
+      volumes.fold(0, (sum, v) => sum + v.chapters.length);
+
+  bool get isAllSelected =>
+      totalChapterCount > 0 && selectItems.length >= totalChapterCount;
+
+  bool isVolumeAllSelected(NovelDetailVolume volume) =>
+      volume.chapters.isNotEmpty &&
+      volume.chapters.every((c) => selectItems.contains(c));
+
+  bool isVolumePartiallySelected(NovelDetailVolume volume) =>
+      !isVolumeAllSelected(volume) &&
+      volume.chapters.any((c) => selectItems.contains(c));
+
+  void toggleVolume(NovelDetailVolume volume) {
+    if (isVolumeAllSelected(volume)) {
+      selectItems.removeAll(volume.chapters);
+    } else {
       selectItems.addAll(volume.chapters);
     }
-    isSelectAll = true;
+  }
+
+  void selectAll() {
+    if (isAllSelected) {
+      selectItems.clear();
+      return;
+    }
+    for (var volume in volumes) {
+      selectItems.addAll(volume.chapters);
+    }
   }
 
   void delete() {
-    for (var item in selectItems) {
+    if (selectItems.isEmpty) {
+      SmartDialog.showToast("请先选择要删除的章节");
+      return;
+    }
+    final targets = selectItems.toList();
+    final targetKeys = targets.map((e) => "${e.volumeId}_${e.chapterId}").toSet();
+    for (var item in targets) {
       NovelDownloadService.instance
           .deleteChapter(info.novelId, item.volumeId, item.chapterId);
     }
+    final updatedVolumes = <NovelDetailVolume>[];
+    for (final v in volumes) {
+      final remaining = v.chapters
+          .where((c) => !targetKeys.contains("${c.volumeId}_${c.chapterId}"))
+          .toList();
+      if (remaining.isNotEmpty) {
+        updatedVolumes.add(
+          NovelDetailVolume(
+            volumeId: v.volumeId,
+            volumeName: v.volumeName,
+            volumeOrder: v.volumeOrder,
+            chapters: remaining,
+          ),
+        );
+      }
+    }
+    volumes.assignAll(updatedVolumes);
     exitEditMode();
     SmartDialog.showToast("删除成功");
-    AppNavigator.closePage();
+    if (volumes.isEmpty) {
+      AppNavigator.closePage();
+    }
   }
 
   void selectItem(NovelDetailChapter item) {

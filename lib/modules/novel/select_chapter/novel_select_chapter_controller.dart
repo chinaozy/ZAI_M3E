@@ -1,4 +1,5 @@
 import 'package:zai_m3e/app/controller/base_controller.dart';
+import 'package:zai_m3e/models/novel/detail_model.dart';
 import 'package:zai_m3e/models/novel/novel_detail_model.dart';
 
 import 'package:zai_m3e/requests/novel_request.dart';
@@ -16,6 +17,7 @@ class NovelSelectChapterController extends BaseController {
 
   String novelTitle = "";
   String novelCover = "";
+  NovelDetailDataModel? detailInfo;
 
   RxMap<int, RxSet<int>> selectIds = RxMap<int, RxSet<int>>();
 
@@ -34,6 +36,7 @@ class NovelSelectChapterController extends BaseController {
       var result = await request.novelDetail(novelId: novelId);
       novelTitle = result.data.name;
       novelCover = result.data.cover;
+      detailInfo = result.data;
       var chpaterResult = await request.novelChapter(novelId: novelId);
       var ls = chpaterResult.map((e) => NovelDetailVolume.fromJson(e)).toList();
       selectIds.value = {};
@@ -90,6 +93,9 @@ class NovelSelectChapterController extends BaseController {
     if (chapterIds.isEmpty) {
       SmartDialog.showToast("请选择需要下载的章节");
       return;
+    }
+    if (detailInfo != null) {
+      NovelDownloadService.instance.saveOfflineMetadata(detailInfo!);
     }
     for (var id in chapterIds) {
       //搜索章节
