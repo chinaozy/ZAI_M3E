@@ -50,6 +50,7 @@ class HttpClient {
   Future<dynamic> get(
     String path, {
     Map<String, dynamic>? queryParameters,
+    Map<String, dynamic>? headers,
     String baseUrl = Api.BASE_URL,
     CancelToken? cancel,
     bool withDefaultParameter = true,
@@ -58,6 +59,9 @@ class HttpClient {
     bool checkCode = false,
   }) async {
     Map<String, dynamic> header = {};
+    if (headers != null) {
+      header.addAll(headers);
+    }
     queryParameters ??= <String, dynamic>{};
     var query = Api.getDefaultParameter(withUid: needLogin);
     if (withDefaultParameter) {
@@ -105,6 +109,7 @@ class HttpClient {
   Future<dynamic> getJson(
     String path, {
     Map<String, dynamic>? queryParameters,
+    Map<String, dynamic>? headers,
     String baseUrl = Api.BASE_URL,
     CancelToken? cancel,
     bool withDefaultParameter = true,
@@ -114,6 +119,7 @@ class HttpClient {
     var result = await get(
       path,
       queryParameters: queryParameters,
+      headers: headers,
       baseUrl: baseUrl,
       cancel: cancel,
       withDefaultParameter: withDefaultParameter,

@@ -71,6 +71,41 @@ class ComicChapterDetail {
         isLocal: true,
       );
 
+  /// 从网页端 comic2/chapter/detail 接口解析章节图片
+  factory ComicChapterDetail.fromWebComic2(
+      Map<String, dynamic> chapterInfo, bool useHD) {
+    int parseInt(dynamic value, [int fallback = 0]) {
+      if (value is int) return value;
+      if (value is num) return value.toInt();
+      return int.tryParse(value?.toString() ?? '') ?? fallback;
+    }
+
+    List<String> parseUrls(dynamic raw) {
+      if (raw is! List) return const [];
+      return raw
+          .where((e) => e != null && e.toString().isNotEmpty)
+          .map((e) => e.toString())
+          .toList();
+    }
+
+    final normal = parseUrls(chapterInfo['page_url']);
+    final hd = parseUrls(chapterInfo['page_url_hd']);
+    final urls =
+        useHD ? (hd.isNotEmpty ? hd : normal) : (normal.isNotEmpty ? normal : hd);
+    final rawPicnum = parseInt(chapterInfo['picnum']);
+
+    return ComicChapterDetail(
+      chapterId: parseInt(chapterInfo['chapter_id'] ?? chapterInfo['chapterId']),
+      comicId: parseInt(chapterInfo['comic_id'] ?? chapterInfo['comicId']),
+      chapterOrder: parseInt(chapterInfo['chapter_order'] ?? chapterInfo['chapterOrder']),
+      direction: parseInt(chapterInfo['direction']),
+      chapterTitle: chapterInfo['title']?.toString() ?? '',
+      pageUrls: urls,
+      picnum: rawPicnum > 0 ? rawPicnum : urls.length,
+      commentCount: 0,
+    );
+  }
+
   int chapterId;
   int comicId;
   int chapterOrder;

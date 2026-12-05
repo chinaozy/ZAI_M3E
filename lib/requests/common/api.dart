@@ -26,6 +26,8 @@ class Api {
   /// 签到
   static const String BASE_SIGN_IN_USER = "https://m.zaimanhua.com/lpi/v1";
 
+  /// 网页端漫画接口
+  static const String BASE_URL_WEB_MANHUA = "https://manhua.zaimanhua.com";
 
   /// Interface
   static const String BASE_URL_INTERFACE =

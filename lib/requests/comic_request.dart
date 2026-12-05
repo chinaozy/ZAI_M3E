@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:get/get.dart';
 import 'package:zai_m3e/app/app_error.dart';
 import 'package:zai_m3e/app/log.dart';
 import 'package:zai_m3e/models/comic/author_model.dart';
@@ -22,9 +23,11 @@ import 'package:zai_m3e/models/comic/update_item_model.dart';
 import 'package:zai_m3e/models/comic/view_point_model.dart';
 import 'package:zai_m3e/models/comic/web_search_model.dart';
 import 'package:zai_m3e/models/db/download_status.dart';
+import 'package:zai_m3e/requests/common/api.dart';
 import 'package:zai_m3e/requests/common/http_client.dart';
 import 'package:zai_m3e/services/comic_download_service.dart';
 import 'package:zai_m3e/services/user_service.dart';
+import 'package:zai_m3e/services/zmh_search_index_service.dart';
 
 import '../models/comic/special_detail_model.dart';
 
@@ -104,6 +107,91 @@ class ComicRequest {
     return list;
   }
 
+  /// 补全官方 /comic/filter/category 未下发但实际可用的漫画分类标签
+  static const List<({int tagId, String tagName})>
+      supplementalComicCategoryTags = [
+    (tagId: 16, tagName: "其他"),
+    (tagId: 8, tagName: "爱情"),
+    (tagId: 4, tagName: "冒险"),
+    (tagId: 5, tagName: "欢乐向"),
+    (tagId: 3243, tagName: "ゆり"),
+    (tagId: 13, tagName: "校园"),
+    (tagId: 7, tagName: "科幻"),
+    (tagId: 5077, tagName: "东方"),
+    (tagId: 5848, tagName: "奇幻"),
+    (tagId: 7568, tagName: "搞笑"),
+    (tagId: 3242, tagName: "亲情"),
+    (tagId: 6, tagName: "格斗"),
+    (tagId: 3246, tagName: "纯爱"),
+    (tagId: 11, tagName: "魔法"),
+    (tagId: 3254, tagName: "治愈"),
+    (tagId: 6316, tagName: "轻小说"),
+    (tagId: 3245, tagName: "悬疑"),
+    (tagId: 12, tagName: "神鬼"),
+    (tagId: 3328, tagName: "职场"),
+    (tagId: 3248, tagName: "热血"),
+    (tagId: 3252, tagName: "萌系"),
+    (tagId: 17, tagName: "四格"),
+    (tagId: 14, tagName: "惊悚"),
+    (tagId: 10, tagName: "竞技"),
+    (tagId: 13627, tagName: "舰娘"),
+    (tagId: 5806, tagName: "魔幻"),
+    (tagId: 3244, tagName: "秀吉"),
+    (tagId: 3255, tagName: "励志"),
+    (tagId: 3250, tagName: "历史"),
+    (tagId: 3326, tagName: "音乐舞蹈"),
+    (tagId: 3251, tagName: "战争"),
+    (tagId: 9, tagName: "侦探"),
+    (tagId: 3327, tagName: "美食"),
+    (tagId: 6219, tagName: "节操"),
+    (tagId: 30788, tagName: "日常"),
+    (tagId: 4518, tagName: "TS"),
+    (tagId: 4459, tagName: "高清单行"),
+    (tagId: 18522, tagName: "AA"),
+    (tagId: 3325, tagName: "机战"),
+    (tagId: 3249, tagName: "泛爱"),
+    (tagId: 3365, tagName: "西方魔幻"),
+    (tagId: 23323, tagName: "福瑞"),
+    (tagId: 3253, tagName: "宅系"),
+    (tagId: 3324, tagName: "武侠"),
+    (tagId: 23388, tagName: "生存"),
+    (tagId: 31137, tagName: "画集"),
+    (tagId: 7900, tagName: "仙侠"),
+    (tagId: 6437, tagName: "颜艺"),
+    (tagId: 34093, tagName: "2025冬"),
+    (tagId: 36172, tagName: "2026春"),
+    (tagId: 17192, tagName: "动画"),
+  ];
+
+  /// 合并「全部漫画」、接口标签与补全标签（按 tagId 去重）
+  static List<ComicCategoryFilterItemModel> mergeCategoryFilterItems(
+    List<ComicCategoryFilterItemModel> apiItems, {
+    Iterable<({int tagId, String tagName})> extraTags = const [],
+  }) {
+    final seenIds = <int>{0};
+    final merged = <ComicCategoryFilterItemModel>[
+      ComicCategoryFilterItemModel(tagId: 0, tagName: "全部漫画"),
+    ];
+
+    void addItem(int tagId, String tagName) {
+      if (tagId == 0 || tagName.isEmpty || !seenIds.add(tagId)) {
+        return;
+      }
+      merged.add(ComicCategoryFilterItemModel(tagId: tagId, tagName: tagName));
+    }
+
+    for (final item in apiItems) {
+      addItem(item.tagId, item.tagName);
+    }
+    for (final item in supplementalComicCategoryTags) {
+      addItem(item.tagId, item.tagName);
+    }
+    for (final item in extraTags) {
+      addItem(item.tagId, item.tagName);
+    }
+    return merged;
+  }
+
   /// 分类-筛选
   Future<List<ComicCategoryFilterModel>> categoryFilter() async {
     var result = await HttpClient.instance.getJson(
@@ -111,15 +199,19 @@ class ComicRequest {
       queryParameters: {"source": 1},
       checkCode: true,
     );
-    // for (var item in result["cateList"]) {
-    //   list.add(ComicCategoryFilterModel.fromJson(item));
-    // }
     var list = <ComicCategoryFilterItemModel>[];
     for (var item in result["cateList"]) {
       list.add(ComicCategoryFilterItemModel.fromJson(item));
     }
+    final dynamicIndexTags = Get.isRegistered<ZmhSearchIndexService>()
+        ? ZmhSearchIndexService.instance.tags
+            .map((e) => (tagId: e.tagId, tagName: e.name))
+        : const <({int tagId, String tagName})>[];
     return [
-      ComicCategoryFilterModel(title: "全部分类", items: list),
+      ComicCategoryFilterModel(
+        title: "全部分类",
+        items: mergeCategoryFilterItems(list, extraTags: dynamicIndexTags),
+      ),
     ];
   }
 
@@ -291,30 +383,81 @@ class ComicRequest {
 
   Future<ComicDetailInfo> comicDetail(
       {required int comicId, bool priorityV1 = false}) async {
-    ComicDetailInfo info;
+    ComicDetailInfo? v4Info;
     var errorMsg = "";
     try {
       if (priorityV1) {
-        info = ComicDetailInfo.fromV1(await comicDetailV1(comicId: comicId),
+        return ComicDetailInfo.fromV1(await comicDetailV1(comicId: comicId),
             isHide: true);
       } else {
-        info = ComicDetailInfo.fromV4(await comicDetailV4(comicId: comicId));
+        v4Info = ComicDetailInfo.fromV4(await comicDetailV4(comicId: comicId));
+        if (v4Info.volumes.any((v) => v.chapters.isNotEmpty)) {
+          return v4Info;
+        }
       }
     } catch (e) {
       errorMsg += "${priorityV1 ? "V1" : "V4"}：$e";
+    }
+
+    if (!priorityV1) {
       try {
-        if (priorityV1) {
-          info = ComicDetailInfo.fromV4(await comicDetailV4(comicId: comicId));
-        } else {
-          info = ComicDetailInfo.fromV1(await comicDetailV1(comicId: comicId),
-              isHide: e.toString() == "漫画不存在");
+        final webInfo = await comicDetailWebComic2(comicId: comicId);
+        if (webInfo.volumes.any((v) => v.chapters.isNotEmpty) || v4Info == null) {
+          return webInfo;
         }
       } catch (e) {
-        errorMsg += "\n${priorityV1 ? "V4" : "V1"}：$e";
-        throw AppError("ComicID:$comicId\n无法读取漫画信息，可能需要登录或有等级限制\n$errorMsg");
+        errorMsg += "\nWebComic2：$e";
+      }
+      if (v4Info != null) {
+        return v4Info;
       }
     }
-    return info;
+
+    try {
+      if (priorityV1) {
+        return ComicDetailInfo.fromV4(await comicDetailV4(comicId: comicId));
+      } else {
+        return ComicDetailInfo.fromV1(await comicDetailV1(comicId: comicId),
+            isHide: errorMsg.contains("漫画不存在"));
+      }
+    } catch (e) {
+      errorMsg += "\n${priorityV1 ? "V4" : "V1"}：$e";
+      throw AppError("ComicID:$comicId\n无法读取漫画信息，可能需要登录或有等级限制\n$errorMsg");
+    }
+  }
+
+  /// 漫画详情 - 网页端 comic2 接口（部分隐藏漫画仅网页端返回完整章节）
+  Future<ComicDetailInfo> comicDetailWebComic2({
+    required int comicId,
+  }) async {
+    final query = <String, dynamic>{
+      'channel': 'pc',
+      'app_name': 'zmh',
+      'version': '1.0.0',
+      'timestamp': DateTime.now().millisecondsSinceEpoch.toString(),
+      'id': comicId,
+    };
+    if (UserService.instance.logined.value) {
+      query['uid'] = UserService.instance.userId;
+    }
+    var result = await HttpClient.instance.getJson(
+      '/api/v1/comic2/comic/detail',
+      baseUrl: Api.BASE_URL_WEB_MANHUA,
+      queryParameters: query,
+      headers: {
+        'Platform': 'pc',
+        'Referer': 'https://manhua.zaimanhua.com/details/$comicId',
+      },
+      withDefaultParameter: false,
+      needLogin: true,
+      checkCode: true,
+    );
+    if (result is Map && result['comicInfo'] is Map) {
+      return ComicDetailInfo.fromWebComic2(
+        Map<String, dynamic>.from(result['comicInfo'] as Map),
+      );
+    }
+    throw AppError("无法读取网页端漫画详情");
   }
 
   /// 漫画详情
@@ -389,30 +532,81 @@ class ComicRequest {
       {required int comicId,
       required int chapterId,
       required bool useHD}) async {
-    ComicChapterDetail info;
+    //查询本地是否存在
+    var localInfo =
+        ComicDownloadService.instance.box.get("${comicId}_$chapterId");
+    if (localInfo != null && localInfo.status == DownloadStatus.complete) {
+      return ComicChapterDetail.fromDownload(localInfo);
+    }
 
     try {
-      //查询本地是否存在
-      var localInfo =
-          ComicDownloadService.instance.box.get("${comicId}_$chapterId");
-      if (localInfo != null && localInfo.status == DownloadStatus.complete) {
-        return ComicChapterDetail.fromDownload(localInfo);
-      }
-
       var v4 = await chapterDetailV4(comicId: comicId, chapterId: chapterId);
-      info = ComicChapterDetail.fromV4(v4, useHD);
+      final info = ComicChapterDetail.fromV4(v4, useHD);
+      if (info.pageUrls.isNotEmpty) {
+        return info;
+      }
     } catch (e) {
       Log.logPrint(e);
-      try {
-        var v1 = await chapterDetailWeb(comicId: comicId, chapterId: chapterId);
-        info = ComicChapterDetail.fromWebApi(v1);
-      } catch (e) {
-        Log.logPrint(e);
+    }
 
-        throw AppError("ComicID:$comicId ChapterID:$chapterId\n无法读取章节信息");
+    try {
+      return await chapterDetailWebComic2(
+        comicId: comicId,
+        chapterId: chapterId,
+        useHD: useHD,
+      );
+    } catch (e) {
+      Log.logPrint(e);
+    }
+
+    try {
+      var v1 = await chapterDetailWeb(comicId: comicId, chapterId: chapterId);
+      return ComicChapterDetail.fromWebApi(v1);
+    } catch (e) {
+      Log.logPrint(e);
+      throw AppError("ComicID:$comicId ChapterID:$chapterId\n无法读取章节信息");
+    }
+  }
+
+  /// 章节详情 - 网页端 comic2 接口
+  Future<ComicChapterDetail> chapterDetailWebComic2({
+    required int comicId,
+    required int chapterId,
+    required bool useHD,
+  }) async {
+    final query = <String, dynamic>{
+      'channel': 'pc',
+      'app_name': 'zmh',
+      'version': '1.0.0',
+      'timestamp': DateTime.now().millisecondsSinceEpoch.toString(),
+      'comic_id': comicId,
+      'chapter_id': chapterId,
+    };
+    if (UserService.instance.logined.value) {
+      query['uid'] = UserService.instance.userId;
+    }
+    var result = await HttpClient.instance.getJson(
+      '/api/v1/comic2/chapter/detail',
+      baseUrl: Api.BASE_URL_WEB_MANHUA,
+      queryParameters: query,
+      headers: {
+        'Platform': 'pc',
+        'Referer': 'https://manhua.zaimanhua.com/details/$comicId',
+      },
+      withDefaultParameter: false,
+      needLogin: true,
+      checkCode: true,
+    );
+    if (result is Map && result['chapterInfo'] is Map) {
+      final info = ComicChapterDetail.fromWebComic2(
+        Map<String, dynamic>.from(result['chapterInfo'] as Map),
+        useHD,
+      );
+      if (info.pageUrls.isNotEmpty) {
+        return info;
       }
     }
-    return info;
+    throw AppError("无法读取章节图片");
   }
 
   /// 章节详情-V4

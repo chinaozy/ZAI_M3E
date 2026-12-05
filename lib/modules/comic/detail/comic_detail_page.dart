@@ -503,10 +503,10 @@ class ComicDetailPage extends StatelessWidget {
                             M3EToggleButtonGroup(
                               type: M3EButtonGroupType.connected,
                               size: M3EButtonSize.xs,
-                              selectedIndex: item.sortType.value == 1 ? 1 : 0,
+                              selectedIndex: item.sortType.value == 1 ? 0 : 1,
                               onSelectedIndexChanged: (idx) {
                                 if (idx == null) return;
-                                item.sortType.value = idx;
+                                item.sortType.value = idx == 0 ? 1 : 0;
                                 item.sort();
                               },
                               actions: const [

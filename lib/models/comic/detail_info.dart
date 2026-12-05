@@ -191,6 +191,88 @@ class ComicDetailInfo {
     );
   }
 
+  /// 从网页端 comic2/comic/detail 接口解析漫画详情与章节列表
+  factory ComicDetailInfo.fromWebComic2(Map<String, dynamic> comicInfo) {
+    int parseInt(dynamic value, [int fallback = 0]) {
+      if (value is int) return value;
+      if (value is num) return value.toInt();
+      return int.tryParse(value?.toString() ?? '') ?? fallback;
+    }
+
+    List<ComicDetailTag> parseTags(dynamic rawList) {
+      if (rawList is! List) return [];
+      final list = <ComicDetailTag>[];
+      for (final item in rawList) {
+        if (item is Map) {
+          final name = item['tagName']?.toString() ??
+              item['tag_name']?.toString() ??
+              '';
+          if (name.isEmpty) continue;
+          list.add(ComicDetailTag(
+            tagId: parseInt(item['tagId'] ?? item['tag_id']),
+            tagName: name,
+          ));
+        }
+      }
+      return list;
+    }
+
+    final volumes = <ComicDetailVolume>[];
+    final rawChapters = comicInfo['chapterList'];
+    if (rawChapters is List) {
+      for (final group in rawChapters) {
+        if (group is! Map) continue;
+        final groupTitle = group['title']?.toString().trim();
+        final rawItems = group['data'];
+        final items = <ComicDetailChapterItem>[];
+        if (rawItems is List) {
+          for (final ch in rawItems) {
+            if (ch is! Map) continue;
+            items.add(ComicDetailChapterItem(
+              chapterId: parseInt(ch['chapter_id'] ?? ch['chapterId']),
+              chapterTitle: ch['chapter_title']?.toString() ??
+                  ch['chapterTitle']?.toString() ??
+                  '',
+              updateTime: parseInt(ch['updatetime'] ?? ch['updateTime']),
+              fileSize: parseInt(ch['filesize'] ?? ch['fileSize']),
+              chapterOrder: parseInt(ch['chapter_order'] ?? ch['chapterOrder']),
+              isVip: ch['is_fee'] == true || ch['is_fee'] == 1,
+            ));
+          }
+        }
+        if (items.isNotEmpty) {
+          volumes.add(ComicDetailVolume(
+            title: (groupTitle == null || groupTitle.isEmpty) ? '连载' : groupTitle,
+            chapters: RxList<ComicDetailChapterItem>(items),
+          ));
+        }
+      }
+    }
+
+    return ComicDetailInfo(
+      id: parseInt(comicInfo['id']),
+      title: comicInfo['title']?.toString() ?? '',
+      direction: parseInt(comicInfo['direction']),
+      isLong: parseInt(comicInfo['islong']) == 1,
+      cover: comicInfo['cover']?.toString() ?? '',
+      description: comicInfo['description']?.toString() ?? '',
+      lastUpdatetime: parseInt(comicInfo['lastUpdateTime'] ?? comicInfo['last_updatetime']),
+      lastUpdatechapterName: comicInfo['lastUpdateChapterName']?.toString() ??
+          comicInfo['last_update_chapter_name']?.toString() ??
+          '',
+      lastUpdateChapterId: parseInt(comicInfo['lastUpdateChapterId'] ?? comicInfo['last_update_chapter_id']),
+      comicPy: comicInfo['comicPy']?.toString() ?? comicInfo['comic_py']?.toString() ?? '',
+      hotNum: parseInt(comicInfo['hotNum']),
+      hitNum: parseInt(comicInfo['hitNum']),
+      subscribeNum: parseInt(comicInfo['subNum']),
+      isVip: comicInfo['isFee'] == true || comicInfo['is_fee'] == 1,
+      types: parseTags(comicInfo['themeTagList']),
+      status: parseTags(comicInfo['statusTagList']),
+      authors: parseTags(comicInfo['authorsTagList']),
+      volumes: volumes,
+    );
+  }
+
   int id;
   String title;
   int direction;

@@ -24,10 +24,12 @@ class CategoryDetailController
     if (items.isEmpty) {
       return "全部漫画";
     } else {
-      return items
+      final names = items
           .map((e) =>
-              e.items.firstWhere((x) => x.tagId == e.selectId.value).tagName)
-          .join("-");
+              e.items.firstWhereOrNull((x) => x.tagId == e.selectId.value)?.tagName)
+          .whereType<String>()
+          .toList();
+      return names.isEmpty ? "全部漫画" : names.join("-");
     }
   }
 
