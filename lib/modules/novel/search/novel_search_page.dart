@@ -5,6 +5,7 @@ import 'package:zai_m3e/app/app_style.dart';
 import 'package:zai_m3e/models/novel/search_model.dart';
 import 'package:zai_m3e/modules/novel/search/novel_search_controller.dart';
 import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/widgets/info_icon_row.dart';
 import 'package:zai_m3e/widgets/net_image.dart';
 import 'package:zai_m3e/widgets/page_list_view.dart';
 import 'package:zai_m3e/widgets/recent_search_section.dart';
@@ -136,41 +137,28 @@ class NovelSearchPage extends StatelessWidget {
                     ),
                   ),
                   AppStyle.vGap4,
-                  Row(
-                    children: [
-                      Icon(
-                        Remix.user_smile_line,
-                        color: colorScheme.onSurfaceVariant,
-                        size: 15,
-                      ),
-                      AppStyle.hGap4,
-                      Expanded(
-                        child: Text(
-                          item.authors ?? "",
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  AppStyle.vGap4,
-                  Text(
-                    item.types ?? "",
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(
+                  InfoIconRow(
+                    icon: Remix.user_smile_line,
+                    iconSize: 15,
+                    text: item.authors ?? "",
+                    textStyle: textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
                   AppStyle.vGap4,
-                  Text(
-                    item.lastName ?? "",
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(
+                  InfoIconRow(
+                    icon: Remix.price_tag_3_line,
+                    text: item.types ?? "",
+                    textStyle: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  AppStyle.vGap4,
+                  InfoIconRow(
+                    icon: Remix.book_open_line,
+                    iconColor: colorScheme.primary,
+                    text: item.lastName ?? "",
+                    textStyle: textTheme.bodySmall?.copyWith(
                       color: colorScheme.primary,
                       fontWeight: FontWeight.w600,
                     ),

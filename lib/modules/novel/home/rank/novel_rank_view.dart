@@ -8,6 +8,7 @@ import 'package:zai_m3e/models/novel/rank_model.dart';
 import 'package:zai_m3e/modules/novel/home/rank/novel_rank_controller.dart';
 import 'package:zai_m3e/routes/app_navigator.dart';
 import 'package:zai_m3e/services/user_service.dart';
+import 'package:zai_m3e/widgets/info_icon_row.dart';
 import 'package:zai_m3e/widgets/keep_alive_wrapper.dart';
 import 'package:zai_m3e/widgets/m3e_menu_utils.dart';
 import 'package:zai_m3e/widgets/net_image.dart';
@@ -182,31 +183,28 @@ class NovelRankView extends StatelessWidget {
                     ),
                   ),
                   AppStyle.vGap4,
-                  Text(
-                    item.authors,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(
+                  InfoIconRow(
+                    icon: Remix.user_smile_line,
+                    iconSize: 15,
+                    text: item.authors,
+                    textStyle: textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    "${item.types.join("/")} · ${item.status}",
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(
+                  InfoIconRow(
+                    icon: Remix.price_tag_3_line,
+                    text: item.types.join("/"),
+                    textStyle: textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    item.lastUpdateChapterName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.primary,
-                      fontWeight: FontWeight.w600,
+                  InfoIconRow(
+                    icon: Remix.flag_line,
+                    text: item.status,
+                    textStyle: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],

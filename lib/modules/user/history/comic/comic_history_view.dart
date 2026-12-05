@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:remixicon/remixicon.dart';
 import 'package:zai_m3e/app/app_style.dart';
 import 'package:zai_m3e/app/utils.dart';
 import 'package:zai_m3e/models/user/comic_history_model.dart';
 import 'package:zai_m3e/modules/user/history/comic/comic_history_controller.dart';
 import 'package:zai_m3e/routes/app_navigator.dart';
+import 'package:zai_m3e/widgets/info_icon_row.dart';
 import 'package:zai_m3e/widgets/keep_alive_wrapper.dart';
 import 'package:zai_m3e/widgets/net_image.dart';
 import 'package:zai_m3e/widgets/page_list_view.dart';
+import 'package:zai_m3e/widgets/shadow_card.dart';
 import 'package:get/get.dart';
 
 class ComicHistoryView extends StatelessWidget {
@@ -21,14 +24,10 @@ class ComicHistoryView extends StatelessWidget {
     return KeepAliveWrapper(
       child: PageListView(
         pageController: controller,
+        padding: AppStyle.edgeInsetsH12.copyWith(top: 6, bottom: 16),
         firstRefresh: true,
         loadMore: true,
-        separatorBuilder: (context, i) => Divider(
-          endIndent: 16,
-          indent: 16,
-          color: cs.outlineVariant,
-          height: 1,
-        ),
+        separatorBuilder: (context, i) => AppStyle.vGap8,
         itemBuilder: (context, i) {
           var item = controller.list[i];
           return buildItem(item, cs, tt);
@@ -38,11 +37,11 @@ class ComicHistoryView extends StatelessWidget {
   }
 
   Widget buildItem(UserComicHistoryModel item, ColorScheme cs, TextTheme tt) {
-    return InkWell(
+    return ShadowCard(
       onTap: () {
         AppNavigator.toComicDetail(item.comicId);
       },
-      child: Container(
+      child: Padding(
         padding: AppStyle.edgeInsetsA12,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,7 +50,7 @@ class ComicHistoryView extends StatelessWidget {
               item.cover,
               width: 80,
               height: 110,
-              borderRadius: 10,
+              borderRadius: 12,
             ),
             AppStyle.hGap12,
             Expanded(
@@ -62,16 +61,25 @@ class ComicHistoryView extends StatelessWidget {
                     item.comicName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: tt.titleSmall,
+                    style: tt.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface,
+                    ),
                   ),
                   AppStyle.vGap4,
-                  Text("看到${item.chapterName} ${item.record}页",
-                      style:
-                          tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                  InfoIconRow(
+                    icon: Remix.book_open_line,
+                    text: "看到${item.chapterName} ${item.record}页",
+                    textStyle:
+                        tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+                  ),
                   AppStyle.vGap4,
-                  Text("观看于${Utils.formatTimestamp(item.viewingTime ?? 0)}",
-                      style:
-                          tt.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                  InfoIconRow(
+                    icon: Remix.time_line,
+                    iconSize: 13,
+                    text: "观看于${Utils.formatTimestamp(item.viewingTime ?? 0)}",
+                    textStyle: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                  ),
                 ],
               ),
             ),

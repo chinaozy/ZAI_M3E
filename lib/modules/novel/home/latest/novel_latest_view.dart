@@ -7,6 +7,7 @@ import 'package:zai_m3e/models/novel/latest_model.dart';
 import 'package:zai_m3e/modules/novel/home/latest/novel_latest_controller.dart';
 import 'package:zai_m3e/routes/app_navigator.dart';
 import 'package:zai_m3e/services/user_service.dart';
+import 'package:zai_m3e/widgets/info_icon_row.dart';
 import 'package:zai_m3e/widgets/keep_alive_wrapper.dart';
 import 'package:zai_m3e/widgets/net_image.dart';
 import 'package:zai_m3e/widgets/page_list_view.dart';
@@ -66,41 +67,28 @@ class NovelLatestView extends StatelessWidget {
                     ),
                   ),
                   AppStyle.vGap4,
-                  Row(
-                    children: [
-                      Icon(
-                        Remix.user_smile_line,
-                        color: colorScheme.onSurfaceVariant,
-                        size: 15,
-                      ),
-                      AppStyle.hGap4,
-                      Expanded(
-                        child: Text(
-                          item.authors ?? "",
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    item.types ?? "",
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(
+                  InfoIconRow(
+                    icon: Remix.user_smile_line,
+                    iconSize: 15,
+                    text: item.authors ?? "",
+                    textStyle: textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    item.lastName ?? "",
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(
+                  InfoIconRow(
+                    icon: Remix.price_tag_3_line,
+                    text: item.types ?? "",
+                    textStyle: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  InfoIconRow(
+                    icon: Remix.book_open_line,
+                    iconColor: colorScheme.primary,
+                    text: item.lastName ?? "",
+                    textStyle: textTheme.bodySmall?.copyWith(
                       color: colorScheme.primary,
                       fontWeight: FontWeight.w600,
                     ),

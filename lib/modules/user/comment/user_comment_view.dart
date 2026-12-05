@@ -7,6 +7,7 @@ import 'package:zai_m3e/routes/app_navigator.dart';
 import 'package:zai_m3e/widgets/keep_alive_wrapper.dart';
 import 'package:zai_m3e/widgets/net_image.dart';
 import 'package:zai_m3e/widgets/page_list_view.dart';
+import 'package:zai_m3e/widgets/shadow_card.dart';
 import 'package:get/get.dart';
 import 'package:remixicon/remixicon.dart';
 
@@ -31,50 +32,45 @@ class UserCommentView extends StatelessWidget {
     return KeepAliveWrapper(
       child: PageListView(
         pageController: controller,
+        padding: AppStyle.edgeInsetsH12.copyWith(top: 8, bottom: 16),
         firstRefresh: true,
-        separatorBuilder: (context, i) => Divider(
-          endIndent: 16,
-          indent: 16,
-          color: Theme.of(context).colorScheme.outlineVariant,
-          height: 1,
-        ),
+        separatorBuilder: (context, i) => AppStyle.vGap8,
         itemBuilder: (context, i) {
           var item = controller.list[i];
           final cs = Theme.of(context).colorScheme;
           final tt = Theme.of(context).textTheme;
           //TODO 跳转评论详情
-          return Container(
-            padding: AppStyle.edgeInsetsA12,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                GestureDetector(
-                  onTap: () {
-                    toDetail(item);
-                  },
-                  child: NetImage(
+          return ShadowCard(
+            onTap: () => toDetail(item),
+            child: Padding(
+              padding: AppStyle.edgeInsetsA12,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  NetImage(
                     item.objCover,
                     width: 60,
                     borderRadius: 10,
                   ),
-                ),
-                AppStyle.hGap12,
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.objName,
-                        style: tt.titleSmall,
-                      ),
-                      AppStyle.vGap8,
-                      Container(
-                        padding: AppStyle.edgeInsetsA12,
-                        decoration: BoxDecoration(
-                          color: cs.surfaceContainerLow,
-                          borderRadius: AppStyle.radius12,
+                  AppStyle.hGap12,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.objName,
+                          style: tt.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
+                        AppStyle.vGap8,
+                        Container(
+                          padding: AppStyle.edgeInsetsA12,
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainer,
+                            borderRadius: AppStyle.radius12,
+                          ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisAlignment: MainAxisAlignment.start,
@@ -144,6 +140,7 @@ class UserCommentView extends StatelessWidget {
                 ),
               ],
             ),
+          ),
           );
         },
       ),

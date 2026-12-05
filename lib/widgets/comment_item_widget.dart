@@ -6,6 +6,7 @@ import 'package:zai_m3e/models/comment/comment_item.dart';
 import 'package:zai_m3e/requests/comment_request.dart';
 import 'package:zai_m3e/routes/app_navigator.dart';
 import 'package:zai_m3e/widgets/net_image.dart';
+import 'package:zai_m3e/widgets/shadow_card.dart';
 import 'package:zai_m3e/widgets/user_photo.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -20,11 +21,11 @@ class CommentItemWidget extends StatelessWidget {
   var expand = false.obs;
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return ShadowCard(
       onTap: () {
         onTap(item);
       },
-      child: Container(
+      child: Padding(
         padding: AppStyle.edgeInsetsA12,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,7 +170,7 @@ class CommentItemWidget extends StatelessWidget {
         child: Container(
           width: double.infinity,
           decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              color: Theme.of(context).colorScheme.surfaceContainer,
               borderRadius: AppStyle.radius12),
           padding: AppStyle.edgeInsetsA8,
           child: Center(
@@ -215,7 +216,7 @@ class CommentItemWidget extends StatelessWidget {
         child: Container(
           width: double.infinity,
           decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              color: Theme.of(context).colorScheme.surfaceContainer,
               borderRadius: AppStyle.radius12),
           padding: AppStyle.edgeInsetsA8,
           child: Column(
