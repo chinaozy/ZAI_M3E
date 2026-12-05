@@ -44,16 +44,16 @@ dependencies:
   
 
   #系统交互
-  url_launcher: ^6.2.4 #打开链接
-  webview_flutter: ^4.7.0 #WebView
-  package_info_plus: ^9.0.1 #包信息
+  url_launcher: ^6.3.3 #打开链接
+  webview_flutter: ^4.14.1 #WebView
+  package_info_plus: ^10.2.2 #包信息
   flutter_widget_from_html_core: ^0.17.2 #HTML转Widget
-  share_plus: ^12.0.2 #分享
+  share_plus: ^13.3.1 #分享
   permission_handler: ^12.0.1 #权限检查
   path_provider: ^2.1.5 #常用目录
-  image_gallery_saver_plus: ^4.0.1 #保存图片至相册
+  image_gallery_saver_plus: ^5.1.1 #保存图片至相册
   connectivity_plus: ^7.1.0 #连接状态
-  battery_plus: ^7.0.0 #电池状态
+  battery_plus: ^7.1.2 #电池状态
   file_selector: ^1.0.3 #文件选择
   windows_single_instance: ^1.0.1 #Windows单实例
   
