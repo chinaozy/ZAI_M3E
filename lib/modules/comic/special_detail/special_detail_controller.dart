@@ -48,8 +48,11 @@ class SpecialDetailController extends BaseController {
     if (detail.value == null) {
       return;
     }
+    final url = detail.value!.pageUrl.startsWith('http')
+        ? detail.value!.pageUrl
+        : 'https://zt.zaimanhua.com/details?id=$id';
     Utils.share(
-      "http://m.idmzj.com/zhuanti/${detail.value!.pageUrl}",
+      url,
       content: detail.value?.title ?? "",
     );
   }

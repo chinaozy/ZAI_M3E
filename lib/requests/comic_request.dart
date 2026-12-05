@@ -185,27 +185,84 @@ class ComicRequest {
     return map;
   }
 
-  /// 专题
-  Future<List<ComicSpecialModel>> special({int page = 1}) async {
-    var list = <ComicSpecialModel>[];
-    var result = await HttpClient.instance.getJson(
-      '/subject/0/$page.json',
+  /// 专题（移动端 H5 列表）
+  Future<ComicSpecialPageResult> specialH5List({
+    int page = 1,
+    int size = 12,
+  }) async {
+    final result = await HttpClient.instance.getJson(
+      '/zt/h5/list',
+      baseUrl: Api.BASE_URL_API_V1,
+      queryParameters: {
+        'page': page,
+        'size': size,
+      },
+      headers: const {'Platform': 'h5'},
+      withDefaultParameter: false,
       checkCode: true,
     );
-    for (var item in result) {
-      list.add(ComicSpecialModel.fromJson(item));
+    final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
+    final rawList = data['subjectList'];
+    final items = <ComicSpecialModel>[];
+    if (rawList is List) {
+      for (final item in rawList) {
+        if (item is Map) {
+          items.add(
+            ComicSpecialModel.fromH5Json(Map<String, dynamic>.from(item)),
+          );
+        }
+      }
     }
-    return list;
+    final total = data['total'] is int ? data['total'] as int : items.length;
+    return ComicSpecialPageResult(items: items, total: total);
   }
 
-  /// 专题
+  /// 专题（桌面端 PC 列表）
+  Future<ComicSpecialPageResult> specialPcList({
+    int page = 1,
+    int size = 12,
+    int cate = 0,
+  }) async {
+    final result = await HttpClient.instance.getJson(
+      '/zt/pc/list',
+      baseUrl: Api.BASE_URL_API_V1,
+      queryParameters: {
+        'page': page,
+        'size': size,
+        'cate': cate,
+      },
+      withDefaultParameter: false,
+      checkCode: true,
+    );
+    final data = result is Map ? Map<String, dynamic>.from(result) : <String, dynamic>{};
+    final rawList = data['list'];
+    final items = <ComicSpecialModel>[];
+    if (rawList is List) {
+      for (final item in rawList) {
+        if (item is Map) {
+          items.add(
+            ComicSpecialModel.fromPcJson(Map<String, dynamic>.from(item)),
+          );
+        }
+      }
+    }
+    final total = data['total'] is int ? data['total'] as int : items.length;
+    return ComicSpecialPageResult(items: items, total: total);
+  }
+
+  /// 专题详情
   Future<ComicSpecialDetailModel> specialDetail({required int id}) async {
     var result = await HttpClient.instance.getJson(
-      '/subject/$id.json',
+      '/zt/h5/detail',
+      baseUrl: Api.BASE_URL_API_V1,
+      queryParameters: {'id': id},
+      withDefaultParameter: false,
       checkCode: true,
     );
 
-    return ComicSpecialDetailModel.fromJson(result);
+    return ComicSpecialDetailModel.fromJson(
+      Map<String, dynamic>.from(result as Map),
+    );
   }
 
   /// 作者详情

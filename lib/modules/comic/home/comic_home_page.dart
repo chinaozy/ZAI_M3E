@@ -6,6 +6,7 @@ import 'package:zai_m3e/modules/comic/home/comic_home_controller.dart';
 import 'package:zai_m3e/modules/comic/home/latest/comic_latest_view.dart';
 import 'package:zai_m3e/modules/comic/home/rank/comic_rank_view.dart';
 import 'package:zai_m3e/modules/comic/home/recommend/comic_recommend_view.dart';
+import 'package:zai_m3e/modules/comic/home/special/comic_special_view.dart';
 import 'package:zai_m3e/widgets/tab_appbar.dart';
 
 class ComicHomePage extends GetView<ComicHomeController> {
@@ -20,6 +21,7 @@ class ComicHomePage extends GetView<ComicHomeController> {
           Tab(text: "更新"),
           Tab(text: "分类"),
           Tab(text: "排行"),
+          Tab(text: "专题"),
         ],
         controller: controller.tabController,
         action: IconButton.filledTonal(
@@ -35,6 +37,7 @@ class ComicHomePage extends GetView<ComicHomeController> {
           ComicLatestView(),
           ComicCategoryView(),
           ComicRankView(),
+          ComicSpecialView(),
         ],
       ),
     );

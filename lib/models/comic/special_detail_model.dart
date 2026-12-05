@@ -18,23 +18,59 @@ class ComicSpecialDetailModel {
   });
 
   factory ComicSpecialDetailModel.fromJson(Map<String, dynamic> json) {
-    final List<ComicSpecialComicModel>? comics =
-        json['comics'] is List ? <ComicSpecialComicModel>[] : null;
-    if (comics != null) {
-      for (final dynamic item in json['comics']!) {
-        if (item != null) {
-          comics.add(ComicSpecialComicModel.fromJson(
-              asT<Map<String, dynamic>>(item)!));
+    final List<ComicSpecialComicModel> comics = <ComicSpecialComicModel>[];
+
+    if (json['subject'] is Map) {
+      final subject = Map<String, dynamic>.from(json['subject'] as Map);
+      final rawComics = json['comicList'];
+      if (rawComics is List) {
+        for (final dynamic item in rawComics) {
+          if (item is Map) {
+            comics.add(
+              ComicSpecialComicModel.fromJson(
+                Map<String, dynamic>.from(item),
+              ),
+            );
+          }
+        }
+      }
+      final bannerCover = asT<String>(subject['bannerCover']) ?? '';
+      final cover = asT<String>(subject['cover']) ?? '';
+      final subjectId = asT<int>(subject['id']) ?? 0;
+      return ComicSpecialDetailModel(
+        mobileHeaderPic: bannerCover.isNotEmpty ? bannerCover : cover,
+        title: asT<String>(subject['title']) ??
+            asT<String>(subject['short_title']) ??
+            '',
+        pageUrl:
+            subjectId > 0 ? 'https://zt.zaimanhua.com/details?id=$subjectId' : '',
+        description: asT<String>(subject['summary']) ?? '',
+        comics: comics,
+        commentAmount: asT<int>(subject['comment_amount']) ??
+            asT<int>(json['comment_amount']) ??
+            0,
+      );
+    }
+
+    final rawLegacyComics = json['comics'];
+    if (rawLegacyComics is List) {
+      for (final dynamic item in rawLegacyComics) {
+        if (item is Map) {
+          comics.add(
+            ComicSpecialComicModel.fromJson(
+              Map<String, dynamic>.from(item),
+            ),
+          );
         }
       }
     }
     return ComicSpecialDetailModel(
-      mobileHeaderPic: asT<String>(json['mobile_header_pic'])!,
-      title: asT<String>(json['title'])!,
-      pageUrl: asT<String>(json['page_url'])!,
-      description: asT<String>(json['description'])!,
-      comics: comics!,
-      commentAmount: asT<int>(json['comment_amount'])!,
+      mobileHeaderPic: asT<String>(json['mobile_header_pic']) ?? '',
+      title: asT<String>(json['title']) ?? '',
+      pageUrl: asT<String>(json['page_url']) ?? '',
+      description: asT<String>(json['description']) ?? '',
+      comics: comics,
+      commentAmount: asT<int>(json['comment_amount']) ?? 0,
     );
   }
 
@@ -75,7 +111,7 @@ class ComicSpecialComicModel {
         cover: asT<String?>(json['cover']) ?? "",
         recommendBrief: asT<String?>(json['recommend_brief']) ?? "",
         recommendReason: asT<String?>(json['recommend_reason']) ?? "",
-        id: asT<int>(json['id'])!,
+        id: asT<int>(json['comic_id']) ?? asT<int>(json['id']) ?? 0,
         name: asT<String?>(json['name']) ?? "",
         aliasName: asT<String?>(json['alias_name']) ?? "",
       );

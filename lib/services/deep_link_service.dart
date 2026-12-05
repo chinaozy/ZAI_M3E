@@ -88,15 +88,30 @@ class DeepLinkService {
 
     switch (target.type) {
       case DeepLinkTargetType.comicById:
-        AppNavigator.toComicDetail(target.id!);
       case DeepLinkTargetType.novelById:
-        AppNavigator.toNovelDetail(target.id!);
+      case DeepLinkTargetType.comicByPy:
+        await openInAppTarget(target);
       case DeepLinkTargetType.newsById:
         AppNavigator.toNewsDetail(url: '', newsId: target.id!);
-      case DeepLinkTargetType.comicByPy:
-        await _openComicByPy(target.comicPy!);
       case DeepLinkTargetType.webFallback:
         AppNavigator.toWebView(target.url!);
+    }
+  }
+
+  Future<bool> openInAppTarget(DeepLinkTarget target) async {
+    switch (target.type) {
+      case DeepLinkTargetType.comicById:
+        AppNavigator.toComicDetail(target.id!);
+        return true;
+      case DeepLinkTargetType.novelById:
+        AppNavigator.toNovelDetail(target.id!);
+        return true;
+      case DeepLinkTargetType.comicByPy:
+        await _openComicByPy(target.comicPy!);
+        return true;
+      case DeepLinkTargetType.newsById:
+      case DeepLinkTargetType.webFallback:
+        return false;
     }
   }
 

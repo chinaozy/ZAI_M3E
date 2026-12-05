@@ -197,6 +197,8 @@ class SpecialDetailPage extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     var detail = controller.detail.value!;
+    final hasCover = detail.mobileHeaderPic.trim().isNotEmpty;
+    final hasDescription = detail.description.trim().isNotEmpty;
     return ShadowCard(
       radius: 20,
       color: colorScheme.surfaceContainerLow,
@@ -205,29 +207,31 @@ class SpecialDetailPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              constraints: const BoxConstraints(
-                maxWidth: 500,
-              ),
-              child: AspectRatio(
-                aspectRatio: 710 / 354,
-                child: NetImage(
-                  detail.mobileHeaderPic,
-                  borderRadius: 14,
-                  width: 710,
-                  height: 354,
+            if (hasCover)
+              Container(
+                constraints: const BoxConstraints(
+                  maxWidth: 500,
+                ),
+                child: AspectRatio(
+                  aspectRatio: 710 / 354,
+                  child: NetImage(
+                    detail.mobileHeaderPic,
+                    borderRadius: 14,
+                    width: 710,
+                    height: 354,
+                  ),
                 ),
               ),
-            ),
-            AppStyle.vGap12,
-            SelectionArea(
-              child: Text(
-                detail.description,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+            if (hasCover && hasDescription) AppStyle.vGap12,
+            if (hasDescription)
+              SelectionArea(
+                child: Text(
+                  detail.description,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

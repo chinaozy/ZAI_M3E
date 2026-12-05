@@ -17,11 +17,15 @@ class Api {
   /// V3接口，无加密
   static const String BASE_URL = "https://v4api.zaimanhua.com/app/v1";
 
+  /// V4 Web/H5 API（/api/v1）
+  static const String BASE_URL_API_V1 = "https://v4api.zaimanhua.com/api/v1";
+
   /// 用户
   static const String BASE_URL_USER = "https://account-api.zaimanhua.com/v1";
 
   /// 签到
   static const String BASE_SIGN_IN_USER = "https://m.zaimanhua.com/lpi/v1";
+
 
   /// Interface
   static const String BASE_URL_INTERFACE =

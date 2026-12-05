@@ -10,6 +10,7 @@ class M3EPillTabBar extends StatelessWidget implements PreferredSizeWidget {
   final EdgeInsetsGeometry indicatorPadding;
   final double height;
   final AlignmentGeometry alignment;
+  final bool isScrollable;
 
   const M3EPillTabBar({
     super.key,
@@ -23,6 +24,7 @@ class M3EPillTabBar extends StatelessWidget implements PreferredSizeWidget {
     ),
     this.height = 48.0,
     this.alignment = Alignment.centerLeft,
+    this.isScrollable = true,
   });
 
   @override
@@ -32,37 +34,45 @@ class M3EPillTabBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final tabBar = TabBar(
+      controller: controller,
+      isScrollable: isScrollable,
+      tabAlignment: isScrollable ? TabAlignment.start : TabAlignment.fill,
+      labelPadding: labelPadding,
+      labelColor: colorScheme.onSecondaryContainer,
+      unselectedLabelColor: colorScheme.onSurfaceVariant,
+      labelStyle: textTheme.titleSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+      ),
+      unselectedLabelStyle: textTheme.titleSmall?.copyWith(
+        fontWeight: FontWeight.w500,
+      ),
+      indicatorSize: TabBarIndicatorSize.tab,
+      indicatorPadding: indicatorPadding,
+      indicator: BoxDecoration(
+        color: colorScheme.secondaryContainer,
+        borderRadius: AppStyle.radiusFull,
+      ),
+      splashBorderRadius: AppStyle.radiusFull,
+      dividerColor: Colors.transparent,
+      tabs: tabs,
+    );
+
     return Padding(
       padding: padding,
-      child: Align(
-        alignment: alignment,
-        child: SizedBox(
-          height: height,
-          child: TabBar(
-            controller: controller,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            labelPadding: labelPadding,
-            labelColor: colorScheme.onSecondaryContainer,
-            unselectedLabelColor: colorScheme.onSurfaceVariant,
-            labelStyle: textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
+      child: isScrollable
+          ? Align(
+              alignment: alignment,
+              child: SizedBox(
+                height: height,
+                child: tabBar,
+              ),
+            )
+          : SizedBox(
+              width: double.infinity,
+              height: height,
+              child: tabBar,
             ),
-            unselectedLabelStyle: textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w500,
-            ),
-            indicatorSize: TabBarIndicatorSize.tab,
-            indicatorPadding: indicatorPadding,
-            indicator: BoxDecoration(
-              color: colorScheme.secondaryContainer,
-              borderRadius: AppStyle.radiusFull,
-            ),
-            splashBorderRadius: AppStyle.radiusFull,
-            dividerColor: Colors.transparent,
-            tabs: tabs,
-          ),
-        ),
-      ),
     );
   }
 }

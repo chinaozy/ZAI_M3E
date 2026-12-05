@@ -139,6 +139,9 @@ class ComicRecommendController extends BasePageController<ComicRecommendModel> {
       // AppNavigator.toWebView(
       //   "http://m.forum.dmzj.com/thread/detail?tid=${item.objId}",
       // );
+    } else if (item.type == 18) {
+      //专题合集=18
+      toSpecial();
     } else {
       SmartDialog.showToast("未知类型，无法跳转");
     }
@@ -146,7 +149,7 @@ class ComicRecommendController extends BasePageController<ComicRecommendModel> {
 
   void toSpecial() {
     var homeController = Get.find<ComicHomeController>();
-    homeController.tabController.animateTo(3);
+    homeController.tabController.animateTo(4);
   }
 
   void toMySubscribe() {
