@@ -131,6 +131,9 @@ class LocalStorageService extends GetxService {
   /// 轻小说最近搜索历史
   static const String kNovelSearchHistory = "NovelSearchHistory";
 
+  /// 内置 DNS 防污染解析
+  static const String kEnableCustomDns = "EnableCustomDns";
+
   late Box settingsBox;
   Future init() async {
     var dir = await getApplicationSupportDirectory();

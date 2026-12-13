@@ -9,6 +9,7 @@ import 'package:zai_m3e/app/m3e_theme.dart';
 import 'package:zai_m3e/services/local_storage_service.dart';
 import 'package:zai_m3e/services/novel_font_service.dart';
 import 'package:zai_m3e/services/reader_volume_key_service.dart';
+import 'package:zai_m3e/services/zaimanhua_dns_resolver.dart';
 import 'package:zai_m3e/widgets/predictive_back_widgets.dart';
 
 class AppSettingsService extends GetxController {
@@ -131,6 +132,10 @@ class AppSettingsService extends GetxController {
     useDynamicColor.value = LocalStorageService.instance.getValue(
       LocalStorageService.kM3EUseDynamicColor,
       Platform.isAndroid,
+    );
+    enableCustomDns.value = LocalStorageService.instance.getValue(
+      LocalStorageService.kEnableCustomDns,
+      true,
     );
     if (eInkMode.value) {
       applyEInkModeSettings();
@@ -698,5 +703,14 @@ class AppSettingsService extends GetxController {
 
   void setNoFirstRun() {
     LocalStorageService.instance.setValue(LocalStorageService.kFirstRun, false);
+  }
+
+  /// 内置 DNS 防污染解析
+  RxBool enableCustomDns = true.obs;
+  void setEnableCustomDns(bool value) {
+    enableCustomDns.value = value;
+    LocalStorageService.instance
+        .setValue(LocalStorageService.kEnableCustomDns, value);
+    ZaimanhuaDnsResolver.instance.clearCache();
   }
 }

@@ -149,6 +149,24 @@ class SettingsPage extends StatelessWidget {
               ),
             ],
           ),
+          _sectionHeader(context, "网络"),
+          M3ESegmentedColumn(
+            outerRadius: 24,
+            innerRadius: 4,
+            gap: 3,
+            padding: EdgeInsets.zero,
+            children: [
+              SwitchListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                value: controller.settings.enableCustomDns.value,
+                onChanged: (e) {
+                  controller.settings.setEnableCustomDns(e);
+                },
+                title: const Text("内置 DNS 解析"),
+                subtitle: const Text("缓解 DNS 污染问题"),
+              ),
+            ],
+          ),
         ],
       ),
     );
