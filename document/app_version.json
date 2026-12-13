@@ -1,7 +1,7 @@
 {
-    "version": "2.1.0",
-    "version_num": 20100,
-    "version_desc": "1. 新增本地离线搜索索引与高级搜索筛选排序功能\n2. 重构离线作品详情、批量管理与章节选择页，修复取消下载异常\n3. 重建漫画专题页、修复专题详情接口并支持内置浏览器详情页跳转\n4. 新增网页端漫画回退接口、补全分类标签并修复章节排序方向\n5. 优化漫画与轻小说列表、浏览记录及评论卡片样式，清理迁移废弃 UI 代码并升级插件依赖",
+    "version": "2.1.1",
+    "version_num": 20101,
+    "version_desc": "1. 新增内置 DNS 防污染解析（国内 IP DoH + 火山引擎 CDN CNAME + 主动 TLS 校验），修复再漫画多域名 DNS 污染导致的接口与图片加载失败\n2. 在设置 -> 常规 -> 网络中新增内置 DNS 防污染解析开关（默认开启）",
     "prerelease": false,
     "download_url": "https://github.com/chinaozy/ZAI_M3E/releases"
 }
