@@ -1,7 +1,7 @@
 {
-    "version": "2.1.1",
-    "version_num": 20101,
-    "version_desc": "1. 新增内置 DNS 防污染解析（国内 IP DoH + 火山引擎 CDN CNAME + 主动 TLS 校验），修复再漫画多域名 DNS 污染导致的接口与图片加载失败\n2. 在设置 -> 常规 -> 网络中新增内置 DNS 防污染解析开关（默认开启）",
+    "version": "2.1.2",
+    "version_num": 20102,
+    "version_desc": "1. 修复高级搜索索引加载失败问题，适配上游新版列式元数据（metaCore/metaText/metaCoverShards）、自包含哈希分片倒排索引、作者词典 v2 与增量补丁（deltas）格式\n2. 保持旧版离线索引格式兼容，并支持分片按需懒加载与清单轮换 404 自动重试",
     "prerelease": false,
     "download_url": "https://github.com/chinaozy/ZAI_M3E/releases"
 }
