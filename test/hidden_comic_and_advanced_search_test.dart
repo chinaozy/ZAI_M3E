@@ -499,4 +499,608 @@ void main() {
       expect(restored.lastUpdateTime, 1700000000);
     });
   });
+
+  group('ZmhSearchIndexService columnar + self-contained + delta format', () {
+    void appendNulString(BytesBuilder builder, String value) {
+      builder.add(utf8.encode(value));
+      builder.addByte(0);
+    }
+
+    void appendBigIntVarint(BytesBuilder builder, BigInt value) {
+      var v = value;
+      while (true) {
+        if ((v & ~BigInt.from(0x7F)) == BigInt.zero) {
+          builder.addByte(v.toInt());
+          return;
+        }
+        builder.addByte(((v & BigInt.from(0x7F)) | BigInt.from(0x80)).toInt());
+        v >>= 7;
+      }
+    }
+
+    Uint8List buildAuthorsDictV2(List<(int id, String name)> authors) {
+      final pool = BytesBuilder();
+      for (final a in authors) {
+        appendNulString(pool, a.$2);
+      }
+      final poolBytes = pool.toBytes();
+      final b = BytesBuilder();
+      b.add(utf8.encode('ZMHa'));
+      _appendU16(b, 2);
+      _appendU16(b, 0);
+      _appendU32(b, authors.length);
+      _appendU32(b, poolBytes.length);
+      var prev = 0;
+      for (final a in authors) {
+        _appendVarint(b, a.$1 - prev);
+        prev = a.$1;
+      }
+      b.add(poolBytes);
+      return b.toBytes();
+    }
+
+    Uint8List buildMetaCore({
+      required List<int> ids,
+      required List<int> tagWords,
+      required List<int> flags,
+      int tagWordCount = 1,
+    }) {
+      final b = BytesBuilder();
+      b.add(utf8.encode('ZMHc'));
+      _appendU16(b, 1);
+      _appendU16(b, 0);
+      _appendU32(b, ids.length);
+      _appendU32(b, tagWordCount);
+      var prev = 0;
+      for (final id in ids) {
+        _appendVarint(b, id - prev);
+        prev = id;
+      }
+      _appendAlign4(b);
+      for (final w in tagWords) {
+        _appendU32(b, w);
+      }
+      for (final f in flags) {
+        b.addByte(f);
+      }
+      return b.toBytes();
+    }
+
+    Uint8List buildMetaText({
+      required List<String> titles,
+      required List<String> aliases,
+      required List<List<int>> authorIdsPerDoc,
+      int sepCode = 31,
+    }) {
+      final titlesPool = BytesBuilder();
+      for (final t in titles) {
+        appendNulString(titlesPool, t);
+      }
+      final aliasesPool = BytesBuilder();
+      for (final a in aliases) {
+        appendNulString(aliasesPool, a);
+      }
+      final titleBytes = titlesPool.toBytes();
+      final aliasBytes = aliasesPool.toBytes();
+
+      final b = BytesBuilder();
+      b.add(utf8.encode('ZMHt'));
+      _appendU16(b, 1);
+      _appendU16(b, sepCode);
+      _appendU32(b, titles.length);
+      _appendU32(b, titleBytes.length);
+      _appendU32(b, aliasBytes.length);
+      b.add(titleBytes);
+      b.add(aliasBytes);
+      for (final list in authorIdsPerDoc) {
+        b.addByte(list.length);
+      }
+      for (final list in authorIdsPerDoc) {
+        for (final aid in list) {
+          _appendVarint(b, aid);
+        }
+      }
+      return b.toBytes();
+    }
+
+    Uint8List buildMetaCoverShard({
+      required List<String> bases,
+      required List<String> prefixes,
+      required List<({int baseId, int mode, int? prefixId, Uint8List? hex16, BigInt? numVal, String? raw})> entries,
+    }) {
+      final b = BytesBuilder();
+      b.add(utf8.encode('ZMHv'));
+      _appendU16(b, 1);
+      _appendU16(b, 0);
+      _appendU32(b, entries.length);
+      _appendU32(b, bases.length);
+      _appendU32(b, prefixes.length);
+      for (final base in bases) {
+        appendNulString(b, base);
+      }
+      for (final prefix in prefixes) {
+        appendNulString(b, prefix);
+      }
+      for (final e in entries) {
+        b.addByte(e.mode);
+      }
+      for (final e in entries) {
+        if (bases.length <= 255) {
+          b.addByte(e.baseId);
+        } else {
+          _appendU16(b, e.baseId);
+        }
+      }
+      for (final e in entries) {
+        final kind = e.mode & 3;
+        if (kind == 1 || kind == 2) {
+          if (prefixes.length <= 255) {
+            b.addByte(e.prefixId!);
+          } else {
+            _appendU16(b, e.prefixId!);
+          }
+        }
+      }
+      for (final e in entries) {
+        if ((e.mode & 3) == 1) {
+          b.add(e.hex16!);
+        }
+      }
+      var prevNum = BigInt.zero;
+      for (final e in entries) {
+        if ((e.mode & 3) == 2) {
+          final delta = e.numVal! - prevNum;
+          prevNum = e.numVal!;
+          final zigzag = delta >= BigInt.zero
+              ? (delta << 1)
+              : ((-delta) << 1) - BigInt.one;
+          appendBigIntVarint(b, zigzag);
+        }
+      }
+      for (final e in entries) {
+        final kind = e.mode & 3;
+        if (kind != 1 && kind != 2) {
+          appendNulString(b, e.raw ?? '');
+        }
+      }
+      return b.toBytes();
+    }
+
+    Uint8List buildSelfContainedShard({
+      required int shardId,
+      required int shardCount,
+      required Map<String, List<int>> postingsByGram,
+    }) {
+      final singleEntries = <(int key, int doc)>[];
+      final multiEntries = <(int key, List<int> docs)>[];
+      for (final e in postingsByGram.entries) {
+        final key = ZmhSearchIndexService.encodeTwoGram(e.key)!;
+        final docs = [...e.value]..sort();
+        if (docs.length == 1) {
+          singleEntries.add((key, docs.first));
+        } else if (docs.length > 1) {
+          multiEntries.add((key, docs));
+        }
+      }
+      singleEntries.sort((a, b) => a.$1.compareTo(b.$1));
+      multiEntries.sort((a, b) => a.$1.compareTo(b.$1));
+
+      final postingsBuf = BytesBuilder();
+      final lengths = <int>[];
+      for (final e in multiEntries) {
+        final start = postingsBuf.length;
+        var prev = -1;
+        for (final doc in e.$2) {
+          _appendVarint(postingsBuf, doc - prev);
+          prev = doc;
+        }
+        lengths.add(postingsBuf.length - start);
+      }
+      final postingsBytes = postingsBuf.toBytes();
+
+      final b = BytesBuilder();
+      b.add(utf8.encode('ZMHi'));
+      _appendU16(b, 1);
+      _appendU16(b, 2);
+      _appendU16(b, shardId);
+      _appendU16(b, shardCount);
+      _appendU32(b, singleEntries.length);
+      _appendU32(b, multiEntries.length);
+      _appendU32(b, postingsBytes.length);
+      _appendU32(b, 0);
+
+      var prevKey = 0;
+      for (final e in singleEntries) {
+        _appendVarint(b, e.$1 - prevKey);
+        prevKey = e.$1;
+      }
+      for (final e in singleEntries) {
+        b.addByte(e.$2 & 0xFF);
+        b.addByte((e.$2 >> 8) & 0xFF);
+        b.addByte((e.$2 >> 16) & 0xFF);
+      }
+      prevKey = 0;
+      for (final e in multiEntries) {
+        _appendVarint(b, e.$1 - prevKey);
+        prevKey = e.$1;
+      }
+      for (final len in lengths) {
+        _appendVarint(b, len);
+      }
+      b.add(postingsBytes);
+      return b.toBytes();
+    }
+
+    Uint8List buildDelta({
+      int sepCode = 31,
+      int tagWordCount = 1,
+      List<(int id, String name)> newAuthors = const [],
+      List<int> deletedIds = const [],
+      List<(int comicId, int flags)> flagsPatches = const [],
+      List<(int comicId, List<int> tagWords)> tagPatches = const [],
+      List<(int comicId, String cover)> coverPatches = const [],
+      List<({int comicId, int flags, List<int> tagWords, String title, String cover, String aliasesText, List<int> authorIds})> upserts = const [],
+    }) {
+      final b = BytesBuilder();
+      b.add(utf8.encode('ZMHx'));
+      _appendU16(b, 1);
+      _appendU16(b, sepCode);
+      _appendU32(b, tagWordCount);
+      _appendU32(b, newAuthors.length);
+      _appendU32(b, deletedIds.length);
+      _appendU32(b, flagsPatches.length);
+      _appendU32(b, tagPatches.length);
+      _appendU32(b, coverPatches.length);
+      _appendU32(b, upserts.length);
+
+      var prev = 0;
+      for (final a in newAuthors) {
+        _appendVarint(b, a.$1 - prev);
+        prev = a.$1;
+        appendNulString(b, a.$2);
+      }
+      prev = 0;
+      for (final id in deletedIds) {
+        _appendVarint(b, id - prev);
+        prev = id;
+      }
+      prev = 0;
+      for (final p in flagsPatches) {
+        _appendVarint(b, p.$1 - prev);
+        prev = p.$1;
+        b.addByte(p.$2);
+      }
+      prev = 0;
+      for (final p in tagPatches) {
+        _appendVarint(b, p.$1 - prev);
+        prev = p.$1;
+        for (final w in p.$2) {
+          _appendU32(b, w);
+        }
+      }
+      prev = 0;
+      for (final p in coverPatches) {
+        _appendVarint(b, p.$1 - prev);
+        prev = p.$1;
+        appendNulString(b, p.$2);
+      }
+      prev = 0;
+      for (final u in upserts) {
+        _appendVarint(b, u.comicId - prev);
+        prev = u.comicId;
+        b.addByte(u.flags);
+        for (final w in u.tagWords) {
+          _appendU32(b, w);
+        }
+        appendNulString(b, u.title);
+        appendNulString(b, u.cover);
+        appendNulString(b, u.aliasesText);
+        _appendVarint(b, u.authorIds.length);
+        for (final aid in u.authorIds) {
+          _appendVarint(b, aid);
+        }
+      }
+      return b.toBytes();
+    }
+
+    test('parses authors v2, meta-core, meta-text, meta-cover, ZMHi, and delta', () {
+      final authorsBytes = buildAuthorsDictV2([
+        (10, '星野源'),
+        (25, '新海诚'),
+      ]);
+      final authors = ZmhSearchIndexService.parseAuthorsDict(authorsBytes);
+      expect(authors.nulTerminated, isTrue);
+      expect(authors.ids, [10, 25]);
+      expect(
+        ZmhSearchIndexService.decodeNulSlice(
+          authors.namesPool,
+          authors.namesOffsets,
+          1,
+        ),
+        '新海诚',
+      );
+
+      final core = ZmhSearchIndexService.parseMetaCore(
+        buildMetaCore(
+          ids: [100, 200, 300],
+          tagWords: [1, 2, 3],
+          flags: [0, 1, 4],
+        ),
+      );
+      expect(core.ids, [100, 200, 300]);
+      expect(core.flags, [0, 1, 4]);
+
+      final text = ZmhSearchIndexService.parseMetaText(
+        buildMetaText(
+          titles: ['甲', '乙', '丙'],
+          aliases: ['', '别名', ''],
+          authorIdsPerDoc: [
+            [10],
+            [10, 25],
+            [25],
+          ],
+        ),
+      );
+      expect(text.count, 3);
+      expect(text.authorIdsOffsets, [0, 1, 3, 4]);
+      expect(text.authorIdsPool, [10, 10, 25, 25]);
+
+      final hex = Uint8List.fromList(List.generate(16, (i) => i));
+      final bigNum = BigInt.parse('12345678901234567890');
+      final covers = ZmhSearchIndexService.parseMetaCoverShard(
+        buildMetaCoverShard(
+          bases: ['https://img.example.com'],
+          prefixes: ['webpic/1'],
+          entries: [
+            (
+              baseId: 0,
+              mode: 1 | (1 << 2), // hex16 + png
+              prefixId: 0,
+              hex16: hex,
+              numVal: null,
+              raw: null,
+            ),
+            (
+              baseId: 0,
+              mode: 2 | (0 << 2), // num + jpg
+              prefixId: 0,
+              hex16: null,
+              numVal: bigNum,
+              raw: null,
+            ),
+            (
+              baseId: 0,
+              mode: 0, // raw
+              prefixId: null,
+              hex16: null,
+              numVal: null,
+              raw: '/custom/cover.webp',
+            ),
+          ],
+        ),
+      );
+      expect(
+        covers[0],
+        'https://img.example.com/webpic/1/000102030405060708090a0b0c0d0e0f.png',
+      );
+      expect(
+        covers[1],
+        'https://img.example.com/webpic/1/12345678901234567890.jpg',
+      );
+      expect(covers[2], 'https://img.example.com/custom/cover.webp');
+
+      expect(ZmhSearchIndexService.shardForTokenKey(0x12345678, 8), inInclusiveRange(0, 7));
+      expect(ZmhSearchIndexService.shardForTokenKey(0x12345678, 1), 0);
+
+      final shard = ZmhSearchIndexService.parseSelfContainedIndexShard(
+        buildSelfContainedShard(
+          shardId: 0,
+          shardCount: 1,
+          postingsByGram: {
+            '测试': [0, 2],
+            '唯一': [1],
+          },
+        ),
+      );
+      expect(shard.singleKeys.length, 1);
+      expect(shard.singleDocs, [1]);
+      expect(shard.multiKeys.length, 1);
+
+      final delta = ZmhSearchIndexService.parseDelta(
+        buildDelta(
+          newAuthors: [(30, '新增作者')],
+          deletedIds: [100],
+          flagsPatches: [(200, 8)],
+          tagPatches: [(200, [5])],
+          coverPatches: [(200, 'https://img.example.com/patched.jpg')],
+          upserts: [
+            (
+              comicId: 250,
+              flags: 0,
+              tagWords: [1],
+              title: '增量漫画',
+              cover: 'https://img.example.com/delta.jpg',
+              aliasesText: '新番别名',
+              authorIds: [30],
+            ),
+          ],
+        ),
+      );
+      expect(delta.newAuthors, [(id: 30, name: '新增作者')]);
+      expect(delta.deletedIds, [100]);
+      expect(delta.flagsPatches, [(comicId: 200, flags: 8)]);
+      expect(delta.coverPatches, [(comicId: 200, cover: 'https://img.example.com/patched.jpg')]);
+      expect(delta.upserts.first.comicId, 250);
+    });
+
+    test('searches across columnar metadata, self-contained shard, authors, and deltas', () {
+      const tags = [
+        ZmhSearchTag(tagId: 1, name: '奇幻', bit: 0, count: 3),
+        ZmhSearchTag(tagId: 2, name: '悬疑', bit: 1, count: 2),
+        ZmhSearchTag(tagId: 3, name: '校园', bit: 2, count: 2),
+      ];
+
+      // Base docs:
+      // 0: id=100, tag=bit0(1), flag=0, title='奇幻旅程', author=[10] (deleted by delta)
+      // 1: id=200, tag=bit1(2), flag=0, title='悬疑物语', author=[20] (patched flag=8, tag=bit1|bit2(6), cover patched)
+      // 2: id=400, tag=bit0(1), flag=0, title='奇幻学园', author=[10]
+      final metaCore = ZmhSearchIndexService.parseMetaCore(
+        buildMetaCore(
+          ids: [100, 200, 400],
+          tagWords: [1, 2, 1],
+          flags: [0, 0, 0],
+        ),
+      );
+      final metaText = ZmhSearchIndexService.parseMetaText(
+        buildMetaText(
+          titles: ['奇幻旅程', '悬疑物语', '奇幻学园'],
+          aliases: ['', '谜团', '学园篇'],
+          authorIdsPerDoc: [
+            [10],
+            [20],
+            [10],
+          ],
+        ),
+      );
+      final authorsDict = ZmhSearchIndexService.parseAuthorsDict(
+        buildAuthorsDictV2([
+          (10, '北川'),
+          (20, '南野'),
+        ]),
+      );
+      final covers = ZmhSearchIndexService.parseMetaCoverShard(
+        buildMetaCoverShard(
+          bases: ['https://img.example.com'],
+          prefixes: ['c'],
+          entries: [
+            (baseId: 0, mode: 0, prefixId: null, hex16: null, numVal: null, raw: '/100.jpg'),
+            (baseId: 0, mode: 0, prefixId: null, hex16: null, numVal: null, raw: '/200.jpg'),
+            (baseId: 0, mode: 0, prefixId: null, hex16: null, numVal: null, raw: '/400.jpg'),
+          ],
+        ),
+      );
+      final shard = ZmhSearchIndexService.parseSelfContainedIndexShard(
+        buildSelfContainedShard(
+          shardId: 0,
+          shardCount: 1,
+          postingsByGram: {
+            '奇幻': [0, 2],
+            '旅程': [0],
+            '悬疑': [1],
+            '物语': [1],
+            '学园': [2],
+          },
+        ),
+      );
+      final delta = ZmhSearchIndexService.parseDelta(
+        buildDelta(
+          newAuthors: [(30, '东山老师')],
+          deletedIds: [100],
+          flagsPatches: [(200, 8)],
+          tagPatches: [(200, [6])],
+          coverPatches: [(200, 'https://img.example.com/200-new.jpg')],
+          upserts: [
+            // Interleaved comicId between 200 and 400
+            (
+              comicId: 300,
+              flags: 4, // needLogin
+              tagWords: [1],
+              title: '奇幻增量',
+              cover: 'https://img.example.com/300.jpg',
+              aliasesText: '特别篇',
+              authorIds: [30],
+            ),
+            // Upsert replacing base doc 400 is not done here so we keep 200, 300, 400 active
+          ],
+        ),
+      );
+
+      final state = ZmhSearchIndexState.buildFromColumnar(
+        metaCore: metaCore,
+        tags: tags,
+        indexShards: const [
+          ZmhManifestAsset(path: 's0', sha256: 's0', bytes: 0),
+        ],
+        metaTextAsset: const ZmhManifestAsset(path: 'mt', sha256: 'mt', bytes: 0),
+        authorsAsset: const ZmhManifestAsset(path: 'au', sha256: 'au', bytes: 0),
+        metaCoverAssets: const [
+          ZmhManifestAsset(path: 'cv', sha256: 'cv', bytes: 0),
+        ],
+        coverShardDocs: 8192,
+        metaText: metaText,
+        authorsDict: authorsDict,
+        deltas: [delta],
+        initialCoverCache: {0: covers},
+        initialShardCache: {0: shard},
+      );
+
+      expect(state.activeCount, 3); // 3 base - 1 deleted + 1 upsert
+
+      // Deleted doc 100 must not appear; multiKeys + delta upsert both match
+      final fantasy = ZmhSearchIndexService.searchInState(
+        state,
+        keyword: '奇幻',
+        sort: 'id_asc',
+      );
+      expect(fantasy.map((e) => e.comicId).toList(), [300, 400]);
+      expect(fantasy.first.needLogin, isTrue);
+      expect(fantasy.first.author, '东山老师');
+      expect(fantasy.first.cover, 'https://img.example.com/300.jpg');
+      expect(fantasy.last.cover, 'https://img.example.com/400.jpg');
+
+      // Single-key posting hit + delta flag/tag/cover patches
+      final mystery = ZmhSearchIndexService.searchInState(
+        state,
+        keyword: '悬疑',
+      );
+      expect(mystery.length, 1);
+      expect(mystery.first.comicId, 200);
+      expect(mystery.first.isLocked, isTrue);
+      expect(mystery.first.tags, '悬疑 / 校园');
+      expect(mystery.first.cover, 'https://img.example.com/200-new.jpg');
+
+      // Author search via lazy _AuthorSearchIndex (base author and delta newAuthor)
+      final byBaseAuthor = ZmhSearchIndexService.searchInState(
+        state,
+        keyword: '南野',
+      );
+      expect(byBaseAuthor.map((e) => e.comicId).toList(), [200]);
+
+      final byDeltaAuthor = ZmhSearchIndexService.searchInState(
+        state,
+        keyword: '东山',
+      );
+      expect(byDeltaAuthor.map((e) => e.comicId).toList(), [300]);
+
+      // Tag-only ordering with interleaved delta comicId
+      final tagAsc = ZmhSearchIndexService.searchInState(
+        state,
+        keyword: '',
+        selectedTagBits: {0},
+        sort: 'id_asc',
+      );
+      expect(tagAsc.map((e) => e.comicId).toList(), [300, 400]);
+
+      final tagDesc = ZmhSearchIndexService.searchInState(
+        state,
+        keyword: '',
+        selectedTagBits: {0},
+        sort: 'id_desc',
+      );
+      expect(tagDesc.map((e) => e.comicId).toList(), [400, 300]);
+
+      // Exclusion & single-character fallback
+      final excluded = ZmhSearchIndexService.searchInState(
+        state,
+        keyword: '奇幻 -学园',
+      );
+      expect(excluded.map((e) => e.comicId).toList(), [300]);
+
+      final singleChar = ZmhSearchIndexService.searchInState(
+        state,
+        keyword: '增',
+      );
+      expect(singleChar.map((e) => e.comicId).toList(), [300]);
+    });
+  });
 }
